@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Website Share – kongsi script buat game</title>
+<title>SCRIPT HUB – kongsi script buat game</title>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#eef1f8;--card:#fff;--ink:#17203a;--mut:#5b6480;--ac:#3a46d4;--on:#fff;--pop:#ffc53d;color-scheme:light dark}
@@ -27,8 +27,16 @@ article,details,#profil,.box{box-shadow:0 3px 14px #00000014}.box{background:var
 #profil:not([hidden])~.hint,#share:not([hidden])~.hint{display:none}
 .still *{animation:none!important;transition:none!important}
 .ava{width:72px;height:72px;border-radius:50%;object-fit:cover;display:block}article .ava{width:36px;height:36px}.shot{width:100%;border-radius:10px}
+</style><style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+:root,:root[data-theme=dark]{--bg:#0a0e1a;--card:#161b29;--ink:#edf0f8;--mut:#98a2bb;--ac:#3b82f6;--on:#fff;--pop:#8b5cf6;color-scheme:dark}
+:root[data-theme=light]{--bg:#f4f6fb;--card:#fff;--ink:#121829;--mut:#566080;--ac:#2563eb;--on:#fff;--pop:#7c3aed;color-scheme:light}
+body{font-family:Inter,system-ui,sans-serif}
+article{border:1px solid #8b9bc433;transition:transform .2s,border-color .2s}article:hover{transform:translateY(-2px);border-color:var(--ac)}
+.hero{text-align:center;padding:18px 0}.hero h2{font-size:2.1rem;line-height:1.15;margin:0}.hero p{color:var(--mut)}.hero .row{justify-content:center}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stats div{background:var(--card);border-radius:12px;padding:12px;text-align:center}.stats b{display:block;font-size:1.5rem;color:var(--ac)}
 </style></head><body><main>
-<header><h1>🎮 Website Share</h1><button id="auth">Log masuk</button></header>
+<header><h1>🎮 SCRIPT HUB</h1><button id="auth">Log masuk</button></header>
 <p id="msg" role="status"></p>
 <section id="profil" hidden><b>👤 Profil saya</b>
 <img id="ava" class="ava" alt="Gambar profil" hidden><label>📷 Gambar profil<input id="pic" type="file" accept="image/*"></label><input id="pname" maxlength="30" placeholder="Nama paparan"><textarea id="pbio" maxlength="200" placeholder="Tentang saya"></textarea>
@@ -39,7 +47,7 @@ article,details,#profil,.box{box-shadow:0 3px 14px #00000014}.box{background:var
 <label>🖼️ Gambar pratonton (pilihan)<input id="shot" type="file" accept="image/*"></label><textarea id="c" rows="8" maxlength="50000" placeholder="Tampal script di sini"></textarea>
 <button id="send">🚀 Kongsi script</button></details>
 <details><summary>Peraturan komuniti</summary><p>Script untuk buat game sahaja. Dilarang cheat, exploit, virus atau curi data. Nyatakan pembuat asal. Hormati member lain.</p></details>
-<div class="row"><input id="q" placeholder="Cari script"><select id="f" autocomplete="off"></select><select id="sort" autocomplete="off"><option>Terbaru</option><option>Paling disukai</option></select><button id="rep" hidden>Laporan</button></div>
+<div class="row"><input id="q" placeholder="Cari script"><select id="f" autocomplete="off"></select><select id="sort" autocomplete="off"><option>Terbaru</option><option>Paling disukai</option><option>Paling banyak download</option></select><button id="rep" hidden>Laporan</button></div>
 <p id="who"></p>
 <div id="list"></div>
 </main>
@@ -62,23 +70,26 @@ const isImg=v=>typeof v==='string'&&v.startsWith('data:image/');
 const photos={};const photo=uid=>photos[uid]??=db.doc('users/'+uid).get().then(d=>d.data()?.photo,()=>null);
 function pic(src,cls,parent){const i=document.createElement('img');i.src=src;i.className=cls;i.alt='';parent.append(i)}
 function shrink(file,max){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(i.src);ok(c.toDataURL('image/jpeg',.7))};i.onerror=()=>no(new Error('Gambar tidak boleh dibaca'));i.src=URL.createObjectURL(file)})}
+let downs=[],onlySaved=false,saved=new Set();try{saved=new Set(JSON.parse(localStorage.getItem('saved')||'[]'))}catch(e){}
+const nDown=id=>downs.filter(d=>d.sid===id).length;
 const nLike=id=>likes.filter(l=>l.sid===id).length;
 function render(){
  const L=$('list'),q=$('q').value.toLowerCase(),f=$('f').selectedIndex?$('f').value:'';
  L.textContent='';$('rep').hidden=!admin;$('rep').textContent=onlyRep?'Semua script':'Laporan ('+reports.length+')';
- const show=items.filter(s=>(!f||s.platform===f)&&(!onlyMine||s.uid===user?.uid)&&(!author||s.uid===author)&&(!onlyRep||reports.some(r=>r.sid===s.id))&&(s.title+s.desc+s.author).toLowerCase().includes(q));
- if($('sort').selectedIndex)show.sort((x,y)=>nLike(y.id)-nLike(x.id));
+ const show=items.filter(s=>(!f||s.platform===f)&&(!onlyMine||s.uid===user?.uid)&&(!author||s.uid===author)&&(!onlyRep||reports.some(r=>r.sid===s.id))&&(!onlySaved||saved.has(s.id))&&(s.title+s.desc+s.author+s.platform).toLowerCase().includes(q));
+ const by=[null,nLike,nDown][$('sort').selectedIndex];if(by)show.sort((x,y)=>by(y.id)-by(x.id));
  if(!show.length)el('p','Tiada script di sini.',L);
  for(const s of show){
   const a=el('article','',L);el('h3',s.title,a);el('small',(s.bot?'🏷️ BOT • ':'')+s.platform+', '+new Date(s.at).toLocaleDateString('ms-MY')+', oleh ',a);
-  el('button',s.author,a).onclick=()=>s.bot?say('🤖 Akaun bot rasmi Website Share'):profile(s);el('p',s.desc,a);if(isImg(s.img))pic(s.img,'shot',a);if(!s.bot&&db){const h=document.createElement('div');a.prepend(h);photo(s.uid).then(p=>{if(isImg(p))pic(p,'ava',h)})}
+  el('button',s.author,a).onclick=()=>s.bot?say('🤖 Akaun bot rasmi SCRIPT HUB'):profile(s);el('p',s.desc,a);if(isImg(s.img))pic(s.img,'shot',a);if(!s.bot&&db){const h=document.createElement('div');a.prepend(h);photo(s.uid).then(p=>{if(isImg(p))pic(p,'ava',h)})}
   if(onlyRep)reports.filter(r=>r.sid===s.id).forEach(r=>el('p','Laporan: '+r.reason,a));
   const r=el('div','',a);r.className='row';
   const liked=likes.some(l=>l.sid===s.id&&l.uid===user?.uid);
   el('button',(liked?'♥ ':'♡ ')+nLike(s.id),r).onclick=()=>{if(need())return;const d=db.doc('likes/'+s.id+'_'+user.uid);(liked?d.delete():d.set({sid:s.id,uid:user.uid})).catch(fail)};
   el('button','👁️ Lihat',r).onclick=()=>get(s,code=>{a.querySelector('pre')?.remove();el('pre',code,a)});
   el('button','📋 Copy',r).onclick=()=>get(s,code=>navigator.clipboard.writeText(code).then(()=>say('Sudah dicopy.'),fail));
-  el('button','⬇️ Download',r).onclick=()=>get(s,code=>{const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([code]));l.download=(s.title.replace(/[^\w-]+/g,'_')||'script')+'.'+(EXT[s.platform]||'txt');l.click()});
+  el('button','⬇️ Download '+nDown(s.id),r).onclick=()=>get(s,code=>{db.doc('downloads/'+s.id+'_'+user.uid).set({sid:s.id,uid:user.uid}).catch(()=>{});const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([code]));l.download=(s.title.replace(/[^\w-]+/g,'_')||'script')+'.'+(EXT[s.platform]||'txt');l.click()});
+  el('button',saved.has(s.id)?'🔖 Disimpan':'🔖 Simpan',r).onclick=()=>{saved.has(s.id)?saved.delete(s.id):saved.add(s.id);try{localStorage.setItem('saved',JSON.stringify([...saved]))}catch(e){}render()};
   const box=document.createElement('div');
   el('button','💬 Komen',r).onclick=()=>comments(s,box);
   el('button','🚩 Report',r).onclick=()=>{if(need())return;const why=prompt('Kenapa report script ini?');if(why)db.doc('reports/'+s.id+'_'+user.uid).set({sid:s.id,uid:user.uid,reason:why.slice(0,200)}).then(()=>say('Laporan dihantar.'),()=>say('Anda sudah report script ini.'))};
@@ -149,8 +160,8 @@ rest.forEach(e=>P[e.id==='profil'?'me':e.id==='share'?'send':'home'].append(e));
 document.body.append(nav);$('share').open=true;
 const hint='<div class="box hint">🔒 Tekan <b>Log masuk</b> di atas dahulu.</div>';
 P.send.insertAdjacentHTML('beforeend',hint);P.me.insertAdjacentHTML('beforeend',hint);
-P.news.innerHTML='<div class="box" id="post" hidden><textarea id="ut" maxlength="500" placeholder="Tulis update untuk member"></textarea><button id="ub">📢 Siarkan</button></div><div id="news"></div><div class="box"><b>✨ Versi 3</b><p>Gambar profil, gambar script dan 10 script baru.</p><b>Versi 2</b><p>Menu bawah, tema, like, komen, report dan profil member.</p></div>';
-P.set.innerHTML='<div class="box"><b>🎨 Tema</b><select id="theme"><option value="">Ikut phone</option><option value="light">☀️ Terang</option><option value="dark">🌙 Gelap</option></select><b>🔠 Saiz tulisan</b><select id="size"><option value="16px">Biasa</option><option value="18px">Besar</option></select><b>🎞️ Animasi</b><select id="anim"><option value="">Hidup</option><option value="still">Mati</option></select></div><div class="box"><button id="link">🔗 Copy link website</button></div>';
+P.news.innerHTML='<div class="box" id="post" hidden><textarea id="ut" maxlength="500" placeholder="Tulis update untuk member"></textarea><button id="ub">📢 Siarkan</button></div><div id="news"></div><div class="box"><b>✨ Versi 4</b><p>Rupa SCRIPT HUB, statistik, bookmark dan kiraan download.</p><b>Versi 3</b><p>Gambar profil, gambar script dan 10 script baru.</p><b>Versi 2</b><p>Menu bawah, tema, like, komen, report dan profil member.</p></div>';
+P.set.innerHTML='<div class="box"><b>🎨 Tema</b><select id="theme"><option value="">🌌 Asal (gelap)</option><option value="light">☀️ Terang</option><option value="dark">🌙 Gelap</option></select><b>🔠 Saiz tulisan</b><select id="size"><option value="16px">Biasa</option><option value="18px">Besar</option></select><b>🎞️ Animasi</b><select id="anim"><option value="">Hidup</option><option value="still">Mati</option></select></div><div class="box"><button id="link">🔗 Copy link website</button></div>';
 const apply=()=>{document.documentElement.dataset.theme=$('theme').value;document.body.style.fontSize=$('size').value;document.body.className=$('anim').value};
 ['theme','size','anim'].forEach(k=>{const v=store(k);if(v!==null)$(k).value=v;$(k).onchange=()=>{store(k,$(k).value);apply()}});apply();
 $('link').onclick=()=>navigator.clipboard.writeText(location.href).then(()=>say('✅ Link dicopy.'));
@@ -324,5 +335,21 @@ b.onclick=async()=>{
  }catch(e){fail(e)}
  b.disabled=false;
 };
+})();
+</script><script>
+(()=>{
+const home=$('list').parentElement,hero=document.createElement('section');
+hero.innerHTML='<div class="hero"><h2>Discover. Share. Build.</h2><p>Tempat kongsi, cari dan terokai script game.</p><div class="row"><button id="go">🔍 Explore Scripts</button><button id="up">🚀 Upload Script</button></div></div><div class="stats"><div><b id="s1">0</b>Script</div><div><b id="s2">0</b>Creator</div><div><b id="s3">0</b>Download</div><div><b id="s4">0</b>Member</div></div><p><button id="sv">🔖 Script disimpan</button></p>';
+home.prepend(hero);
+$('go').onclick=()=>$('q').scrollIntoView({behavior:'smooth'});
+$('up').onclick=()=>document.querySelectorAll('nav button')[1].click();
+$('sv').onclick=()=>{onlySaved=!onlySaved;$('sv').textContent=onlySaved?'📚 Semua script':'🔖 Script disimpan';render()};
+const base=render;
+render=()=>{base();$('s1').textContent=items.length;$('s2').textContent=new Set(items.map(x=>x.uid)).size;$('s3').textContent=downs.length};
+render();
+if(db){
+ db.collection('downloads').onSnapshot(q=>{downs=q.docs.map(d=>d.data());render()},fail);
+ db.collection('users').onSnapshot(q=>$('s4').textContent=q.size,fail);
+}
 })();
 </script></body></html>
