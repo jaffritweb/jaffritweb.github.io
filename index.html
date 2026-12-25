@@ -99,6 +99,8 @@ function render(){
   el('button','📋 Copy',r).onclick=()=>get(s,code=>navigator.clipboard.writeText(code).then(()=>say('Sudah dicopy.'),fail));
   el('button','⬇️ Download '+nDown(s.id),r).onclick=()=>get(s,code=>{db.doc('downloads/'+s.id+'_'+user.uid).set({sid:s.id,uid:user.uid}).catch(()=>{});const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([code]));l.download=(s.title.replace(/[^\w-]+/g,'_')||'script')+'.'+(EXT[s.platform]||'txt');l.click()});
   el('button',saved.has(s.id)?'🔖 Disimpan':'🔖 Simpan',r).onclick=()=>{saved.has(s.id)?saved.delete(s.id):saved.add(s.id);try{localStorage.setItem('saved',JSON.stringify([...saved]))}catch(e){}render()};
+  el('button','📤 Kongsi',r).onclick=()=>{const u=location.origin+location.pathname+'?q='+encodeURIComponent(s.title);navigator.share?navigator.share({title:s.title,url:u}).catch(()=>{}):navigator.clipboard.writeText(u).then(()=>say('✅ Link dicopy.'))};
+  if(s.platform==='Lain-lain')el('button','▶️ Test',r).onclick=()=>get(s,code=>window.playground(code));
   const box=document.createElement('div');
   el('button','💬 Komen',r).onclick=()=>comments(s,box);
   el('button','🚩 Report',r).onclick=()=>{if(need())return;const why=prompt('Kenapa report script ini?');if(why)db.doc('reports/'+s.id+'_'+user.uid).set({sid:s.id,uid:user.uid,reason:why.slice(0,200)}).then(()=>say('Laporan dihantar.'),()=>say('Anda sudah report script ini.'))};
@@ -547,4 +549,27 @@ if(db){
  });
  $('auth').addEventListener('click',()=>{if(auth.currentUser)offline()},true);
 }
+</script><script>
+(()=>{
+window.playground=(code='console.log("Hello SCRIPT HUB");')=>{
+ const m=el('div','',document.body);m.className='modal';const b=el('div','',m);el('h3','🧪 Test JavaScript',b);
+ el('small','Hanya JavaScript. Kod berjalan dalam ruang terasing, maksimum 3 saat.',b);
+ const t=el('textarea','',b);t.rows=8;t.value=code;const out=el('pre','Hasil akan muncul di sini',b);let f,h;
+ const stop=()=>{f?.remove();removeEventListener('message',h)};
+ el('button','▶️ Run',b).onclick=()=>{stop();out.textContent='';
+  h=e=>{if(e.source===f.contentWindow)out.textContent+=String(e.data).slice(0,2000)+'\n'};addEventListener('message',h);
+  f=document.createElement('iframe');f.sandbox='allow-scripts';f.hidden=true;
+  const work='const s=v=>{try{return typeof v==="string"?v:JSON.stringify(v)}catch(e){return String(v)}};let n=0;console.log=(...a)=>{if(n++<100)postMessage(a.map(s).join(" "))};onmessage=e=>{try{(0,eval)(e.data);postMessage("✅ Selesai")}catch(x){postMessage("❌ "+x.message)}}';
+  const src=JSON.stringify(t.value).replace(/</g,'\\u003c');
+  f.srcdoc='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' \'unsafe-eval\' blob:; worker-src blob:"><script>const w=new Worker(URL.createObjectURL(new Blob(['+JSON.stringify(work)+'])));w.onmessage=e=>parent.postMessage(e.data,"*");w.postMessage('+src+');setTimeout(()=>{w.terminate()},3000)<\/script>';
+  document.body.append(f)};
+ el('button','Tutup',b).onclick=()=>{stop();m.remove()};
+};
+const sv=$('sv').parentElement;
+el('button','🎲 Script rawak',sv).onclick=()=>{if(!items.length)return;$('q').value=items[Math.floor(Math.random()*items.length)].title;$('f').selectedIndex=0;render();$('q').scrollIntoView({behavior:'smooth'})};
+el('button','🧪 Test kod',sv).onclick=()=>window.playground();
+sv.className='row';
+$('theme').parentElement.insertAdjacentHTML('afterend','<div class="box"><a href="https://discord.gg/Yy24CwKhFj" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:10px;background:#5865f2;color:#fff;padding:12px;border-radius:10px;text-decoration:none;font-weight:800"><img src="https://cdn.jsdelivr.net/npm/simple-icons@13.0.0/icons/discord.svg" alt="" width="26" height="26" style="filter:invert(1)">Sertai Discord kami</a></div>');
+const q=new URLSearchParams(location.search).get('q');if(q){$('q').value=q;render()}
+})();
 </script></body>
