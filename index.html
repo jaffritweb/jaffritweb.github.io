@@ -79,6 +79,8 @@ function pic(src,cls,parent){const i=document.createElement('img');i.src=src;i.c
 function shrink(file,max){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(i.src);ok(c.toDataURL('image/jpeg',.7))};i.onerror=()=>no(new Error('Gambar tidak boleh dibaca'));i.src=URL.createObjectURL(file)})}
 let downs=[],onlySaved=false,saved=new Set();try{saved=new Set(JSON.parse(localStorage.getItem('saved')||'[]'))}catch(e){}
 const nDown=id=>downs.filter(d=>d.sid===id).length;
+function cover(s){const i=Object.keys(EXT).indexOf(s.platform),c=['#2563eb','#7c3aed','#0891b2','#c2410c','#15803d'][i]||'#334155',x=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+ return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 160"><rect width="400" height="160" fill="'+c+'"/><circle cx="350" cy="30" r="70" fill="#fff2"/><g fill="#fff" font-family="sans-serif" text-anchor="middle"><text x="200" y="65" font-size="44">'+['🧱','🎲','🤖','🕹️','💻'][i]+'</text><text x="200" y="105" font-size="20" font-weight="bold">'+x(s.title)+'</text><text x="200" y="135" font-size="14">'+x(s.platform)+'</text></g></svg>')}
 const nLike=id=>likes.filter(l=>l.sid===id).length;
 function render(){
  const L=$('list'),q=$('q').value.toLowerCase(),f=$('f').selectedIndex?$('f').value:'';
@@ -88,7 +90,7 @@ function render(){
  if(!show.length)el('p','Tiada script di sini.',L);
  for(const s of show){
   const a=el('article','',L);el('h3',s.title,a);el('small',(s.bot?'🏷️ BOT • ':'')+s.platform+', '+new Date(s.at).toLocaleDateString('ms-MY')+', oleh ',a);
-  el('button',s.author,a).onclick=()=>s.bot?say('🤖 Akaun bot rasmi SCRIPT HUB'):profile(s);const tg=window.tagOf?.(s.uid);if(tg&&!s.bot)el('span',tg,a).className='tag';el('p',s.desc,a);if(isImg(s.img))pic(s.img,'shot',a);if(!s.bot&&db){const h=document.createElement('div');a.prepend(h);photo(s.uid).then(p=>{if(isImg(p))pic(p,'ava',h)})}
+  el('button',s.author,a).onclick=()=>s.bot?say('🤖 Akaun bot rasmi SCRIPT HUB'):profile(s);const tg=window.tagOf?.(s.uid);if(tg&&!s.bot)el('span',tg,a).className='tag';el('p',s.desc,a);if(isImg(s.img))pic(s.img,'shot',a);else if(s.bot)pic(cover(s),'shot',a);if(!s.bot&&db){const h=document.createElement('div');a.prepend(h);photo(s.uid).then(p=>{if(isImg(p))pic(p,'ava',h)})}
   if(onlyRep)reports.filter(r=>r.sid===s.id).forEach(r=>el('p','Laporan: '+r.reason,a));
   const r=el('div','',a);r.className='row';
   const liked=likes.some(l=>l.sid===s.id&&l.uid===user?.uid);
@@ -325,18 +327,92 @@ print("Komputer:", bot)
 menang = {"batu": "gunting", "gunting": "kertas", "kertas": "batu"}
 if you not in pilihan: print("Pilihan salah")
 elif you == bot: print("Seri")
-else: print("Menang" if menang[you] == bot else "Kalah")`]];
+else: print("Menang" if menang[you] == bot else "Kalah")`],
+[R,'Mesej Selamat Datang','Papar nama pemain baru di Output. Script dalam ServerScriptService.',`game.Players.PlayerAdded:Connect(function(p)
+	print("Selamat datang, " .. p.DisplayName)
+end)`],
+[R,'Kitaran Siang Malam','Masa bergerak sendiri. Script dalam ServerScriptService.',`local Lighting = game:GetService("Lighting")
+while true do
+	Lighting.ClockTime += 0.01
+	task.wait(0.1)
+end`],
+[R,'Part Pulihkan Nyawa','Sentuh part untuk penuhkan HP. Script dalam Part.',`script.Parent.Touched:Connect(function(hit)
+	local h = hit.Parent:FindFirstChild("Humanoid")
+	if h and h.Health > 0 then h.Health = h.MaxHealth end
+end)`],
+[R,'Platform Hilang','Platform hilang selepas dipijak dan muncul semula. Script dalam Part.',`local p = script.Parent
+local busy = false
+p.Touched:Connect(function(hit)
+	if busy or not hit.Parent:FindFirstChild("Humanoid") then return end
+	busy = true
+	task.wait(1)
+	p.Transparency, p.CanCollide = 1, false
+	task.wait(3)
+	p.Transparency, p.CanCollide = 0, true
+	busy = false
+end)`],
+[U,'Muat Semula Level','Tekan R untuk ulang level (Input Manager lama). Fail: Restart.cs',`using UnityEngine;
+using UnityEngine.SceneManagement;
+public class Restart : MonoBehaviour {
+    void Update() {
+        if (Input.GetKeyDown(KeyCode.R))
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+}`],
+[U,'Musnah Selepas Masa','Objek hilang selepas beberapa saat. Fail: AutoDestroy.cs',`using UnityEngine;
+public class AutoDestroy : MonoBehaviour {
+    public float life = 3f;
+    void Start() { Destroy(gameObject, life); }
+}`],
+[G,'Menu Jeda (Godot 4)','Tekan Esc untuk jeda. Set Process Mode node ini kepada Always.',`extends Node
+
+func _unhandled_input(event):
+	if event.is_action_pressed("ui_cancel"):
+		get_tree().paused = not get_tree().paused`],
+[M,'Mula Semula Bilik','Tekan R untuk ulang. Letak dalam Step Event.',`if (keyboard_check_pressed(ord("R"))) room_restart();`],
+[O,'Lontar Dadu (JavaScript)','Hasilkan nombor dadu untuk game web.',`function rollDice(sides = 6) {
+  return Math.floor(Math.random() * sides) + 1;
+}`],
+[O,'Inventori Ringkas (Python)','Tambah dan papar item.',`inventori = {}
+def tambah(item, n=1):
+    inventori[item] = inventori.get(item, 0) + n
+tambah("pedang")
+tambah("syiling", 10)
+print(inventori)`],
+[R,"Sentuh Ubah Warna","Part jadi warna rawak. Script dalam Part.","script.Parent.Touched:Connect(function()\n\tscript.Parent.Color = Color3.fromHSV(math.random(), 1, 1)\nend)"],
+[R,"Klik Part Dapat Mesej","Perlu ClickDetector dalam Part. Script dalam Part.","script.Parent.ClickDetector.MouseClick:Connect(function(p)\n\tprint(p.Name .. \" klik part\")\nend)"],
+[R,"Hujan Bola","Bola jatuh dari langit. Script dalam ServerScriptService.","while task.wait(1) do\n\tlocal b = Instance.new(\"Part\")\n\tb.Shape = Enum.PartType.Ball\n\tb.Position = Vector3.new(math.random(-40, 40), 60, math.random(-40, 40))\n\tb.Parent = workspace\n\tgame.Debris:AddItem(b, 8)\nend"],
+[R,"Lampu Berkelip","Script dalam PointLight.","while task.wait(0.5) do\n\tscript.Parent.Enabled = not script.Parent.Enabled\nend"],
+[R,"Pad Laju","Sentuh untuk lari laju 5 saat. Script dalam Part.","script.Parent.Touched:Connect(function(hit)\n\tlocal h = hit.Parent:FindFirstChild(\"Humanoid\")\n\tif not h or h.WalkSpeed > 16 then return end\n\th.WalkSpeed = 40\n\ttask.wait(5)\n\th.WalkSpeed = 16\nend)"],
+[U,"Lompat 2D","Perlu Rigidbody2D. Tekan Space (Input Manager lama).","using UnityEngine;\npublic class Jump2D : MonoBehaviour {\n    public float force = 7f;\n    void Update() {\n        if (Input.GetKeyDown(KeyCode.Space))\n            GetComponent<Rigidbody2D>().AddForce(Vector2.up * force, ForceMode2D.Impulse);\n    }\n}"],
+[U,"Kutip Item","Collider syiling set Is Trigger, pemain bertag Player.","using UnityEngine;\npublic class Pickup : MonoBehaviour {\n    void OnTriggerEnter2D(Collider2D other) {\n        if (other.CompareTag(\"Player\")) Destroy(gameObject);\n    }\n}"],
+[U,"Objek Terapung","Naik turun dengan lembut.","using UnityEngine;\npublic class Floating : MonoBehaviour {\n    Vector3 start;\n    void Start() { start = transform.position; }\n    void Update() { transform.position = start + Vector3.up * Mathf.Sin(Time.time * 2f) * 0.3f; }\n}"],
+[U,"Butang Keluar Game","Panggil Quit() dari butang UI.","using UnityEngine;\npublic class QuitGame : MonoBehaviour {\n    public void Quit() { Application.Quit(); }\n}"],
+[G,"Gerak Atas Bawah 4 Arah","Untuk CharacterBody2D (Godot 4).","extends CharacterBody2D\n\nfunc _physics_process(_delta):\n\tvelocity = Input.get_vector(\"ui_left\", \"ui_right\", \"ui_up\", \"ui_down\") * 200\n\tmove_and_slide()"],
+[G,"Objek Berpusing (Godot 4)","Letak pada Node2D.","extends Node2D\n\nfunc _process(delta):\n\trotation += 2.0 * delta"],
+[G,"Ulang Scene (Godot 4)","Tekan Enter untuk ulang.","extends Node\n\nfunc _process(_delta):\n\tif Input.is_action_just_pressed(\"ui_accept\"):\n\t\tget_tree().reload_current_scene()"],
+[M,"Hadapkan Ke Tetikus","Step Event.","image_angle = point_direction(x, y, mouse_x, mouse_y);"],
+[M,"Papar Skor","Set score dalam Create, ini untuk Draw GUI Event.","draw_text(16, 16, \"Skor: \" + string(score));"],
+[M,"Kutip Syiling","Collision Event pemain dengan obj_syiling.","score += 1;\ninstance_destroy(other);"],
+[O,"Kawalan Anak Panah (JavaScript)","Gerakkan objek pemain dalam game web.","const player = { x: 0, y: 0 };\naddEventListener(\"keydown\", e => {\n  if (e.key === \"ArrowLeft\") player.x -= 5;\n  if (e.key === \"ArrowRight\") player.x += 5;\n});"],
+[O,"Kiraan Perlanggaran (JavaScript)","Semak dua kotak bersentuhan.","function hit(a, b) {\n  return a.x < b.x + b.w && a.x + a.w > b.x &&\n         a.y < b.y + b.h && a.y + a.h > b.y;\n}"],
+[O,"Timer Game (Python)","Kira masa pemain.","import time\nmula = time.time()\ninput(\"Tekan Enter bila siap\")\nprint(round(time.time() - mula, 2), \"saat\")"],
+[O,"Senjata Rawak (Python)","Peluang jarang dan biasa.","import random\nprint(random.choices([\"kayu\", \"besi\", \"emas\"], weights=[70, 25, 5])[0])"],
+[O,"Nombor Rawak (Lua)","Untuk mana-mana game Lua.","math.randomseed(os.time())\nprint(math.random(1, 100))"]];
 const b=document.createElement('button');b.textContent='🤖 Muat naik script ShareBot';b.hidden=true;
 const tab=[...document.querySelectorAll('nav button')];
 $('share').before(b);
 tab[1].addEventListener('click',()=>b.hidden=!admin);
+let sent=[];try{sent=JSON.parse(localStorage.getItem('botsent')||'[]')}catch(e){}
+const keep=id=>{sent.push(id);try{localStorage.setItem('botsent',JSON.stringify(sent))}catch(e){}};
+if(db)auth.onAuthStateChanged(u=>u&&setTimeout(()=>{const day=new Date().toDateString();try{if(!admin||localStorage.getItem('botday2')===day)return;localStorage.setItem('botday2',day)}catch(e){return}b.onclick()},4000));
 b.onclick=async()=>{
  b.disabled=true;let n=0;
  try{
   for(const [i,[platform,title,desc,code]] of S.entries()){
-   const id='bot-'+i;
-   if((await db.doc('scripts/'+id).get()).exists)continue;
-   await db.batch().set(db.doc('scripts/'+id),{title,desc,platform,uid:user.uid,author:'🤖 ShareBot',bot:true,at:Date.now()-i}).set(db.doc('codes/'+id),{code,uid:user.uid}).commit();n++;
+   const id='bot-'+i;if(n>=20)break;if(sent.includes(id))continue;
+   if((await db.doc('scripts/'+id).get()).exists){keep(id);continue}
+   await db.batch().set(db.doc('scripts/'+id),{title,desc,platform,uid:user.uid,author:'🤖 ShareBot',bot:true,at:Date.now()-i}).set(db.doc('codes/'+id),{code,uid:user.uid}).commit();keep(id);n++;
   }
   say('✅ '+n+' script dimuat naik.');
  }catch(e){fail(e)}
