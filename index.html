@@ -19,13 +19,15 @@ pre{overflow:auto;max-height:240px;background:var(--bg);padding:10px;border-radi
 <p id="msg" role="status"></p>
 <section id="profil" hidden><b>Profil saya</b>
 <input id="pname" maxlength="30" placeholder="Nama paparan"><textarea id="pbio" maxlength="200" placeholder="Tentang saya"></textarea>
-<div class="row"><button id="psave">Simpan profil</button><button id="mine">Script saya / semua</button></div></section>
+<div class="row"><button id="psave">Simpan profil</button><button id="mine">Script saya / semua</button></div><small id="myid"></small></section>
 <details id="share" hidden><summary>Kongsi script baru</summary>
 <input id="t" maxlength="80" placeholder="Tajuk"><select id="pl"></select>
 <textarea id="d" maxlength="300" placeholder="Apa fungsi script ini?"></textarea>
 <textarea id="c" rows="8" maxlength="50000" placeholder="Tampal script di sini"></textarea>
 <button id="send">Kongsi script</button></details>
-<div class="row"><input id="q" placeholder="Cari script"><select id="f"></select></div>
+<details><summary>Peraturan komuniti</summary><p>Script untuk buat game sahaja. Dilarang cheat, exploit, virus atau curi data. Nyatakan pembuat asal. Hormati member lain.</p></details>
+<div class="row"><input id="q" placeholder="Cari script"><select id="f" autocomplete="off"></select><select id="sort" autocomplete="off"><option>Terbaru</option><option>Paling disukai</option></select><button id="rep" hidden>Laporan</button></div>
+<p id="who"></p>
 <div id="list"></div>
 </main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -38,37 +40,70 @@ const $=id=>document.getElementById(id),say=t=>$('msg').textContent=t;
 const EXT={"Roblox Studio":"lua","Unity":"cs","Godot":"gd","GameMaker":"gml","Lain-lain":"txt"};
 for(const p in EXT){$('pl').add(new Option(p));}
 ['Semua platform',...Object.keys(EXT)].forEach(p=>$('f').add(new Option(p)));
-let user=null,items=[],onlyMine=false,db,auth;
+let user=null,items=[],onlyMine=false,db,auth,likes=[],reports=[],admin=false,author=null,onlyRep=false,stopRep=null;
 const el=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e};
 const fail=e=>say('Tidak berjaya: '+e.message);
 
+function need(){if(user)return false;say('Sila log masuk dahulu.');scrollTo(0,0);return true}
+const nLike=id=>likes.filter(l=>l.sid===id).length;
 function render(){
  const L=$('list'),q=$('q').value.toLowerCase(),f=$('f').selectedIndex?$('f').value:'';
- L.textContent='';
- const show=items.filter(s=>(!f||s.platform===f)&&(!onlyMine||s.uid===user?.uid)&&(s.title+s.desc).toLowerCase().includes(q));
- if(!show.length)el('p','Belum ada script di sini. Jadilah orang pertama berkongsi.',L);
+ L.textContent='';$('rep').hidden=!admin;$('rep').textContent=onlyRep?'Semua script':'Laporan ('+reports.length+')';
+ const show=items.filter(s=>(!f||s.platform===f)&&(!onlyMine||s.uid===user?.uid)&&(!author||s.uid===author)&&(!onlyRep||reports.some(r=>r.sid===s.id))&&(s.title+s.desc+s.author).toLowerCase().includes(q));
+ if($('sort').selectedIndex)show.sort((x,y)=>nLike(y.id)-nLike(x.id));
+ if(!show.length)el('p','Tiada script di sini.',L);
  for(const s of show){
-  const a=el('article','',L);el('h3',s.title,a);el('small',s.platform+', oleh '+s.author,a);el('p',s.desc,a);
+  const a=el('article','',L);el('h3',s.title,a);el('small',s.platform+', '+new Date(s.at).toLocaleDateString('ms-MY')+', oleh ',a);
+  el('button',s.author,a).onclick=()=>profile(s);el('p',s.desc,a);
+  if(onlyRep)reports.filter(r=>r.sid===s.id).forEach(r=>el('p','Laporan: '+r.reason,a));
   const r=el('div','',a);r.className='row';
+  const liked=likes.some(l=>l.sid===s.id&&l.uid===user?.uid);
+  el('button',(liked?'♥ ':'♡ ')+nLike(s.id),r).onclick=()=>{if(need())return;const d=db.doc('likes/'+s.id+'_'+user.uid);(liked?d.delete():d.set({sid:s.id,uid:user.uid})).catch(fail)};
   el('button','Lihat',r).onclick=()=>get(s,code=>{a.querySelector('pre')?.remove();el('pre',code,a)});
   el('button','Copy',r).onclick=()=>get(s,code=>navigator.clipboard.writeText(code).then(()=>say('Sudah dicopy.'),fail));
   el('button','Download',r).onclick=()=>get(s,code=>{const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([code]));l.download=(s.title.replace(/[^\w-]+/g,'_')||'script')+'.'+(EXT[s.platform]||'txt');l.click()});
-  if(user&&s.uid===user.uid)el('button','Padam',r).onclick=()=>{if(confirm('Padam script ini?'))db.batch().delete(db.doc('scripts/'+s.id)).delete(db.doc('codes/'+s.id)).commit().catch(fail)};
+  const box=document.createElement('div');
+  el('button','Komen',r).onclick=()=>comments(s,box);
+  el('button','Report',r).onclick=()=>{if(need())return;const why=prompt('Kenapa report script ini?');if(why)db.doc('reports/'+s.id+'_'+user.uid).set({sid:s.id,uid:user.uid,reason:why.slice(0,200)}).then(()=>say('Laporan dihantar.'),()=>say('Anda sudah report script ini.'))};
+  if(user&&(admin||s.uid===user.uid))el('button','Padam',r).onclick=()=>{if(!confirm('Padam script ini?'))return;const w=db.batch().delete(db.doc('scripts/'+s.id)).delete(db.doc('codes/'+s.id));if(admin)reports.filter(x=>x.sid===s.id).forEach(x=>w.delete(db.doc('reports/'+x.id)));w.commit().catch(fail)};
+  a.append(box);
  }
+}
+async function profile(s){
+ if(!db)return;author=s.uid;render();
+ const p=(await db.doc('users/'+s.uid).get()).data(),w=$('who');w.textContent='';
+ el('b',(p?.name||s.author)+' ',w);el('span',(p?.bio||'')+' ',w);
+ el('button','Tutup profil',w).onclick=()=>{author=null;w.textContent='';render()};scrollTo(0,0);
+}
+async function comments(s,box){
+ box.textContent='';
+ try{
+  const got=await db.collection('comments').where('sid','==',s.id).get();
+  got.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>x.at-y.at).forEach(c=>{
+   const p=el('p',c.author+': '+c.text+' ',box);
+   if(user&&(admin||c.uid===user.uid))el('button','Padam',p).onclick=()=>db.doc('comments/'+c.id).delete().then(()=>comments(s,box),fail);
+  });
+  const i=el('input','',box);i.placeholder='Tulis komen';i.maxLength=500;
+  el('button','Hantar',box).onclick=()=>{if(need()||!i.value.trim())return;db.collection('comments').add({sid:s.id,uid:user.uid,author:$('pname').value||'Ahli',text:i.value.trim(),at:Date.now()}).then(()=>comments(s,box),fail)};
+ }catch(e){fail(e)}
 }
 function get(s,done){
  if(!user)return say('Sila log masuk dahulu untuk ambil script.'),scrollTo(0,0);
  db.doc('codes/'+s.id).get().then(d=>done(d.data().code)).catch(fail);
 }
-$('q').oninput=$('f').onchange=render;
+$('q').oninput=$('f').onchange=$('sort').onchange=render;
+$('rep').onclick=()=>{onlyRep=!onlyRep;render()};
 
 if(config.apiKey==="GANTI"){say('Website belum disambung ke Firebase. Isi config dalam index.html.');render()}
 else{
  firebase.initializeApp(config);auth=firebase.auth();db=firebase.firestore();
  db.collection('scripts').orderBy('at','desc').limit(100).onSnapshot(s=>{items=s.docs.map(d=>({id:d.id,...d.data()}));render()},fail);
+ db.collection('likes').onSnapshot(s=>{likes=s.docs.map(d=>d.data());render()},fail);
  auth.onAuthStateChanged(async u=>{
-  user=u;onlyMine=false;$('profil').hidden=$('share').hidden=!u;$('auth').textContent=u?'Log keluar':'Log masuk';say('');render();
-  if(u){const p=(await db.doc('users/'+u.uid).get()).data();$('pname').value=p?.name||u.displayName||'Ahli';$('pbio').value=p?.bio||''}
+  user=u;onlyMine=false;admin=onlyRep=false;reports=[];stopRep?.();stopRep=null;$('myid').textContent=u?'ID saya: '+u.uid:'';$('profil').hidden=$('share').hidden=!u;$('auth').textContent=u?'Log keluar':'Log masuk';say('');render();
+  if(u){const p=(await db.doc('users/'+u.uid).get()).data();$('pname').value=p?.name||u.displayName||'Ahli';$('pbio').value=p?.bio||'';
+   admin=(await db.doc('admins/'+u.uid).get()).exists;
+   if(admin)stopRep=db.collection('reports').onSnapshot(s=>{reports=s.docs.map(d=>({id:d.id,...d.data()}));render()},fail);render()}
  });
  $('auth').onclick=()=>user?auth.signOut():auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(fail);
  $('psave').onclick=()=>db.doc('users/'+user.uid).set({name:$('pname').value.trim()||'Ahli',bio:$('pbio').value}).then(()=>say('Profil disimpan.'),fail);
