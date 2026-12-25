@@ -26,16 +26,17 @@ article,details,#profil,.box{box-shadow:0 3px 14px #00000014}.box{background:var
 #msg{position:fixed;left:16px;right:16px;bottom:88px;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;z-index:6;margin:0}#msg:empty{display:none}
 #profil:not([hidden])~.hint,#share:not([hidden])~.hint{display:none}
 .still *{animation:none!important;transition:none!important}
+.ava{width:72px;height:72px;border-radius:50%;object-fit:cover;display:block}article .ava{width:36px;height:36px}.shot{width:100%;border-radius:10px}
 </style></head><body><main>
 <header><h1>🎮 Website Share</h1><button id="auth">Log masuk</button></header>
 <p id="msg" role="status"></p>
 <section id="profil" hidden><b>👤 Profil saya</b>
-<input id="pname" maxlength="30" placeholder="Nama paparan"><textarea id="pbio" maxlength="200" placeholder="Tentang saya"></textarea>
+<img id="ava" class="ava" alt="Gambar profil" hidden><label>📷 Gambar profil<input id="pic" type="file" accept="image/*"></label><input id="pname" maxlength="30" placeholder="Nama paparan"><textarea id="pbio" maxlength="200" placeholder="Tentang saya"></textarea>
 <div class="row"><button id="psave">💾 Simpan profil</button><button id="mine">📂 Script saya / semua</button></div><small id="myid"></small></section>
 <details id="share" hidden><summary>Kongsi script baru</summary>
 <input id="t" maxlength="80" placeholder="Tajuk"><select id="pl"></select>
 <textarea id="d" maxlength="300" placeholder="Apa fungsi script ini?"></textarea>
-<textarea id="c" rows="8" maxlength="50000" placeholder="Tampal script di sini"></textarea>
+<label>🖼️ Gambar pratonton (pilihan)<input id="shot" type="file" accept="image/*"></label><textarea id="c" rows="8" maxlength="50000" placeholder="Tampal script di sini"></textarea>
 <button id="send">🚀 Kongsi script</button></details>
 <details><summary>Peraturan komuniti</summary><p>Script untuk buat game sahaja. Dilarang cheat, exploit, virus atau curi data. Nyatakan pembuat asal. Hormati member lain.</p></details>
 <div class="row"><input id="q" placeholder="Cari script"><select id="f" autocomplete="off"></select><select id="sort" autocomplete="off"><option>Terbaru</option><option>Paling disukai</option></select><button id="rep" hidden>Laporan</button></div>
@@ -57,6 +58,10 @@ const el=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=t
 const fail=e=>say('Tidak berjaya: '+e.message);
 
 function need(){if(user)return false;say('Sila log masuk dahulu.');scrollTo(0,0);return true}
+const isImg=v=>typeof v==='string'&&v.startsWith('data:image/');
+const photos={};const photo=uid=>photos[uid]??=db.doc('users/'+uid).get().then(d=>d.data()?.photo,()=>null);
+function pic(src,cls,parent){const i=document.createElement('img');i.src=src;i.className=cls;i.alt='';parent.append(i)}
+function shrink(file,max){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(i.src);ok(c.toDataURL('image/jpeg',.7))};i.onerror=()=>no(new Error('Gambar tidak boleh dibaca'));i.src=URL.createObjectURL(file)})}
 const nLike=id=>likes.filter(l=>l.sid===id).length;
 function render(){
  const L=$('list'),q=$('q').value.toLowerCase(),f=$('f').selectedIndex?$('f').value:'';
@@ -66,7 +71,7 @@ function render(){
  if(!show.length)el('p','Tiada script di sini.',L);
  for(const s of show){
   const a=el('article','',L);el('h3',s.title,a);el('small',(s.bot?'🏷️ BOT • ':'')+s.platform+', '+new Date(s.at).toLocaleDateString('ms-MY')+', oleh ',a);
-  el('button',s.author,a).onclick=()=>s.bot?say('🤖 Akaun bot rasmi Website Share'):profile(s);el('p',s.desc,a);
+  el('button',s.author,a).onclick=()=>s.bot?say('🤖 Akaun bot rasmi Website Share'):profile(s);el('p',s.desc,a);if(isImg(s.img))pic(s.img,'shot',a);if(!s.bot&&db){const h=document.createElement('div');a.prepend(h);photo(s.uid).then(p=>{if(isImg(p))pic(p,'ava',h)})}
   if(onlyRep)reports.filter(r=>r.sid===s.id).forEach(r=>el('p','Laporan: '+r.reason,a));
   const r=el('div','',a);r.className='row';
   const liked=likes.some(l=>l.sid===s.id&&l.uid===user?.uid);
@@ -84,7 +89,7 @@ function render(){
 async function profile(s){
  if(!db)return;author=s.uid;render();
  const p=(await db.doc('users/'+s.uid).get()).data(),w=$('who');w.textContent='';
- el('b',(p?.name||s.author)+' ',w);el('span',(p?.bio||'')+' ',w);
+ if(isImg(p?.photo))pic(p.photo,'ava',w);el('b',(p?.name||s.author)+' ',w);el('span',(p?.bio||'')+' ',w);
  el('button','Tutup profil',w).onclick=()=>{author=null;w.textContent='';render()};scrollTo(0,0);
 }
 async function comments(s,box){
@@ -113,20 +118,22 @@ else{
  db.collection('likes').onSnapshot(s=>{likes=s.docs.map(d=>d.data());render()},fail);
  auth.onAuthStateChanged(async u=>{
   user=u;onlyMine=false;admin=onlyRep=false;reports=[];stopRep?.();stopRep=null;$('myid').textContent=u?'ID saya: '+u.uid:'';$('profil').hidden=$('share').hidden=!u;$('auth').textContent=u?'Log keluar':'Log masuk';say('');render();
-  if(u){const p=(await db.doc('users/'+u.uid).get()).data();$('pname').value=p?.name||u.displayName||'Ahli';$('pbio').value=p?.bio||'';
+  if(u){const p=(await db.doc('users/'+u.uid).get()).data();$('pname').value=p?.name||u.displayName||'Ahli';$('pbio').value=p?.bio||'';$('ava').hidden=!isImg(p?.photo);if(isImg(p?.photo))$('ava').src=p.photo;
    admin=(await db.doc('admins/'+u.uid).get()).exists;
    if(admin)stopRep=db.collection('reports').onSnapshot(s=>{reports=s.docs.map(d=>({id:d.id,...d.data()}));render()},fail);render()}
  });
  $('auth').onclick=()=>user?auth.signOut():auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(fail);
- $('psave').onclick=()=>db.doc('users/'+user.uid).set({name:$('pname').value.trim()||'Ahli',bio:$('pbio').value}).then(()=>say('Profil disimpan.'),fail);
+ $('psave').onclick=()=>db.doc('users/'+user.uid).set({name:$('pname').value.trim()||'Ahli',bio:$('pbio').value},{merge:true}).then(()=>say('Profil disimpan.'),fail);
+ $('pic').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const p=await shrink(f,160);await db.doc('users/'+user.uid).set({photo:p},{merge:true});photos[user.uid]=Promise.resolve(p);$('ava').src=p;$('ava').hidden=false;render();say('✅ Gambar profil disimpan.')}catch(x){fail(x)}};
  $('mine').onclick=()=>{onlyMine=!onlyMine;render()};
- $('send').onclick=()=>{
+ $('send').onclick=async()=>{
   const title=$('t').value.trim(),code=$('c').value;
   if(!title||!code.trim())return say('Isi tajuk dan script dahulu.');
+  let img='';try{const f=$('shot').files[0];if(f)img=await shrink(f,560)}catch(x){return fail(x)}
   const ref=db.collection('scripts').doc();$('send').disabled=true;
-  db.batch().set(ref,{title,platform:$('pl').value,desc:$('d').value,uid:user.uid,author:$('pname').value||'Ahli',at:Date.now()})
+  db.batch().set(ref,{title,platform:$('pl').value,desc:$('d').value,uid:user.uid,author:$('pname').value||'Ahli',at:Date.now(),img})
    .set(db.doc('codes/'+ref.id),{code,uid:user.uid}).commit()
-   .then(()=>{$('t').value=$('d').value=$('c').value='';say('Script dikongsi.')},fail).finally(()=>$('send').disabled=false);
+   .then(()=>{$('t').value=$('d').value=$('c').value=$('shot').value='';say('Script dikongsi.')},fail).finally(()=>$('send').disabled=false);
  };
 }
 </script><script>
@@ -142,7 +149,7 @@ rest.forEach(e=>P[e.id==='profil'?'me':e.id==='share'?'send':'home'].append(e));
 document.body.append(nav);$('share').open=true;
 const hint='<div class="box hint">🔒 Tekan <b>Log masuk</b> di atas dahulu.</div>';
 P.send.insertAdjacentHTML('beforeend',hint);P.me.insertAdjacentHTML('beforeend',hint);
-P.news.innerHTML='<div class="box" id="post" hidden><textarea id="ut" maxlength="500" placeholder="Tulis update untuk member"></textarea><button id="ub">📢 Siarkan</button></div><div id="news"></div><div class="box"><b>✨ Versi 2</b><p>Menu bawah, tema, like, komen, report dan profil member.</p></div>';
+P.news.innerHTML='<div class="box" id="post" hidden><textarea id="ut" maxlength="500" placeholder="Tulis update untuk member"></textarea><button id="ub">📢 Siarkan</button></div><div id="news"></div><div class="box"><b>✨ Versi 3</b><p>Gambar profil, gambar script dan 10 script baru.</p><b>Versi 2</b><p>Menu bawah, tema, like, komen, report dan profil member.</p></div>';
 P.set.innerHTML='<div class="box"><b>🎨 Tema</b><select id="theme"><option value="">Ikut phone</option><option value="light">☀️ Terang</option><option value="dark">🌙 Gelap</option></select><b>🔠 Saiz tulisan</b><select id="size"><option value="16px">Biasa</option><option value="18px">Besar</option></select><b>🎞️ Animasi</b><select id="anim"><option value="">Hidup</option><option value="still">Mati</option></select></div><div class="box"><button id="link">🔗 Copy link website</button></div>';
 const apply=()=>{document.documentElement.dataset.theme=$('theme').value;document.body.style.fontSize=$('size').value;document.body.className=$('anim').value};
 ['theme','size','anim'].forEach(k=>{const v=store(k);if(v!==null)$(k).value=v;$(k).onchange=()=>{store(k,$(k).value);apply()}});apply();
@@ -242,7 +249,65 @@ while True:
     if teka == rahsia:
         print("Betul!")
         break
-    print("Terlalu kecil" if teka < rahsia else "Terlalu besar")`]];
+    print("Terlalu kecil" if teka < rahsia else "Terlalu besar")`],
+[R,'Part Bahaya','Pemain mati bila sentuh. Letak Script dalam Part.',`script.Parent.Touched:Connect(function(hit)
+	local h = hit.Parent:FindFirstChild("Humanoid")
+	if h then h.Health = 0 end
+end)`],
+[R,'Teleport Pad','Sentuh untuk pindah ke part bernama Destinasi dalam Workspace.',`script.Parent.Touched:Connect(function(hit)
+	if hit.Parent:FindFirstChild("Humanoid") then
+		hit.Parent:PivotTo(workspace.Destinasi.CFrame + Vector3.new(0, 4, 0))
+	end
+end)`],
+[R,'Part Berpusing','Part berpusing tanpa henti. Anchor part dahulu.',`local part = script.Parent
+while true do
+	part.CFrame *= CFrame.Angles(0, math.rad(2), 0)
+	task.wait()
+end`],
+[R,'Part Lompat Tinggi','Lantung pemain ke atas bila dipijak.',`script.Parent.Touched:Connect(function(hit)
+	local root = hit.Parent:FindFirstChild("HumanoidRootPart")
+	if root then root.AssemblyLinearVelocity = Vector3.new(0, 120, 0) end
+end)`],
+[U,'Objek Berpusing','Sesuai untuk syiling. Fail: Spin.cs',`using UnityEngine;
+public class Spin : MonoBehaviour {
+    public float speed = 120f;
+    void Update() { transform.Rotate(0, speed * Time.deltaTime, 0); }
+}`],
+[U,'Kira Masa Mundur','Kira dari 60 saat di Console. Fail: Countdown.cs',`using UnityEngine;
+public class Countdown : MonoBehaviour {
+    float time = 60f;
+    void Update() {
+        if (time <= 0) return;
+        time -= Time.deltaTime;
+        if (time <= 0) Debug.Log("Masa tamat!");
+    }
+}`],
+[G,'Musuh Meronda (Godot 4)','Musuh jalan dan pusing balik bila kena dinding. Guna CharacterBody2D.',`extends CharacterBody2D
+
+var dir = 1
+
+func _physics_process(delta):
+	velocity += get_gravity() * delta
+	velocity.x = dir * 80
+	move_and_slide()
+	if is_on_wall():
+		dir *= -1`],
+[M,'Kekal Dalam Bilik','Halang pemain keluar skrin. Letak dalam End Step Event.',`x = clamp(x, 0, room_width);
+y = clamp(y, 0, room_height);`],
+[O,'Simpan Skor Tertinggi (JavaScript)','Untuk game web. Panggil saveScore(skor) bila game tamat.',`function saveScore(score) {
+  const best = Number(localStorage.getItem("best") || 0);
+  if (score > best) localStorage.setItem("best", score);
+  return Math.max(score, best);
+}`],
+[O,'Batu Gunting Kertas (Python)','Lawan komputer.',`import random
+pilihan = ["batu", "gunting", "kertas"]
+you = input("batu/gunting/kertas: ").lower()
+bot = random.choice(pilihan)
+print("Komputer:", bot)
+menang = {"batu": "gunting", "gunting": "kertas", "kertas": "batu"}
+if you not in pilihan: print("Pilihan salah")
+elif you == bot: print("Seri")
+else: print("Menang" if menang[you] == bot else "Kalah")`]];
 const b=document.createElement('button');b.textContent='🤖 Muat naik script ShareBot';b.hidden=true;
 const tab=[...document.querySelectorAll('nav button')];
 $('share').before(b);
