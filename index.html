@@ -65,8 +65,8 @@ function render(){
  if($('sort').selectedIndex)show.sort((x,y)=>nLike(y.id)-nLike(x.id));
  if(!show.length)el('p','Tiada script di sini.',L);
  for(const s of show){
-  const a=el('article','',L);el('h3',s.title,a);el('small',s.platform+', '+new Date(s.at).toLocaleDateString('ms-MY')+', oleh ',a);
-  el('button',s.author,a).onclick=()=>profile(s);el('p',s.desc,a);
+  const a=el('article','',L);el('h3',s.title,a);el('small',(s.bot?'🏷️ BOT • ':'')+s.platform+', '+new Date(s.at).toLocaleDateString('ms-MY')+', oleh ',a);
+  el('button',s.author,a).onclick=()=>s.bot?say('🤖 Akaun bot rasmi Website Share'):profile(s);el('p',s.desc,a);
   if(onlyRep)reports.filter(r=>r.sid===s.id).forEach(r=>el('p','Laporan: '+r.reason,a));
   const r=el('div','',a);r.className='row';
   const liked=likes.some(l=>l.sid===s.id&&l.uid===user?.uid);
@@ -157,5 +157,107 @@ if(db){
  P.news.tab.addEventListener('click',show);
  $('ub').onclick=()=>{const text=$('ut').value.trim();if(text)db.collection('updates').add({text,at:Date.now()}).then(()=>$('ut').value='',fail)};
 }
+})();
+</script><script>
+(()=>{
+const R='Roblox Studio',U='Unity',G='Godot',M='GameMaker',O='Lain-lain';
+const S=[
+[R,'Leaderboard Coins','Papar Coins setiap pemain. Letak sebagai Script dalam ServerScriptService.',`game.Players.PlayerAdded:Connect(function(player)
+	local stats = Instance.new("Folder")
+	stats.Name = "leaderstats"
+	stats.Parent = player
+	local coins = Instance.new("IntValue")
+	coins.Name = "Coins"
+	coins.Parent = stats
+end)`],
+[R,'Part Bagi Coin','Sentuh part untuk dapat 1 Coin. Letak Script dalam Part. Perlukan Leaderboard Coins.',`local part = script.Parent
+local busy = {}
+part.Touched:Connect(function(hit)
+	local player = game.Players:GetPlayerFromCharacter(hit.Parent)
+	if not player or busy[player] then return end
+	busy[player] = true
+	player.leaderstats.Coins.Value += 1
+	task.wait(2)
+	busy[player] = nil
+end)`],
+[R,'Pintu Automatik','Pintu jadi lutsinar dan boleh dilalui bila disentuh. Letak Script dalam Part pintu.',`local door = script.Parent
+local open = false
+door.Touched:Connect(function(hit)
+	if open or not hit.Parent:FindFirstChild("Humanoid") then return end
+	open = true
+	door.Transparency = 0.7
+	door.CanCollide = false
+	task.wait(3)
+	door.Transparency = 0
+	door.CanCollide = true
+	open = false
+end)`],
+[R,'Butang Lari (Phone dan PC)','Tahan Shift atau butang Lari. Letak LocalScript dalam StarterCharacterScripts.',`local CAS = game:GetService("ContextActionService")
+local humanoid = script.Parent:WaitForChild("Humanoid")
+CAS:BindAction("Lari", function(_, state)
+	humanoid.WalkSpeed = state == Enum.UserInputState.Begin and 28 or 16
+end, true, Enum.KeyCode.LeftShift)
+CAS:SetTitle("Lari", "Lari")`],
+[U,'Gerak Pemain 2D','Gerak dengan WASD atau anak panah (Input Manager lama). Fail: PlayerMove.cs',`using UnityEngine;
+public class PlayerMove : MonoBehaviour {
+    public float speed = 5f;
+    void Update() {
+        Vector3 dir = new Vector3(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"), 0);
+        transform.Translate(dir.normalized * speed * Time.deltaTime);
+    }
+}`],
+[U,'Kamera Ikut Pemain','Kamera ikut sasaran dengan smooth. Fail: CameraFollow.cs, letak pada Camera.',`using UnityEngine;
+public class CameraFollow : MonoBehaviour {
+    public Transform target;
+    public Vector3 offset = new Vector3(0, 0, -10);
+    void LateUpdate() {
+        if (target == null) return;
+        transform.position = Vector3.Lerp(transform.position, target.position + offset, 5f * Time.deltaTime);
+    }
+}`],
+[G,'Gerak Platformer (Godot 4)','Jalan dan lompat untuk CharacterBody2D.',`extends CharacterBody2D
+
+const SPEED = 250.0
+const JUMP = -400.0
+
+func _physics_process(delta):
+	if not is_on_floor():
+		velocity += get_gravity() * delta
+	if Input.is_action_just_pressed("ui_accept") and is_on_floor():
+		velocity.y = JUMP
+	velocity.x = Input.get_axis("ui_left", "ui_right") * SPEED
+	move_and_slide()`],
+[G,'Kutip Syiling (Godot 4)','Syiling hilang bila disentuh. Guna Area2D, sambung signal body_entered.',`extends Area2D
+
+func _on_body_entered(body):
+	if body is CharacterBody2D:
+		queue_free()`],
+[M,'Gerak 4 Arah','Letak dalam Step Event objek pemain.',`var spd = 4;
+x += (keyboard_check(vk_right) - keyboard_check(vk_left)) * spd;
+y += (keyboard_check(vk_down) - keyboard_check(vk_up)) * spd;`],
+[O,'Game Teka Nombor (Python)','Teka nombor 1 hingga 100. Boleh cuba dalam app Python di phone.',`import random
+rahsia = random.randint(1, 100)
+while True:
+    teka = int(input("Teka 1-100: "))
+    if teka == rahsia:
+        print("Betul!")
+        break
+    print("Terlalu kecil" if teka < rahsia else "Terlalu besar")`]];
+const b=document.createElement('button');b.textContent='🤖 Muat naik script ShareBot';b.hidden=true;
+const tab=[...document.querySelectorAll('nav button')];
+$('share').before(b);
+tab[1].addEventListener('click',()=>b.hidden=!admin);
+b.onclick=async()=>{
+ b.disabled=true;let n=0;
+ try{
+  for(const [i,[platform,title,desc,code]] of S.entries()){
+   const id='bot-'+i;
+   if((await db.doc('scripts/'+id).get()).exists)continue;
+   await db.batch().set(db.doc('scripts/'+id),{title,desc,platform,uid:user.uid,author:'🤖 ShareBot',bot:true,at:Date.now()-i}).set(db.doc('codes/'+id),{code,uid:user.uid}).commit();n++;
+  }
+  say('✅ '+n+' script dimuat naik.');
+ }catch(e){fail(e)}
+ b.disabled=false;
+};
 })();
 </script></body></html>
