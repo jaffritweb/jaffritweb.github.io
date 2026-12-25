@@ -14,17 +14,29 @@ article,details,#profil{background:var(--card);border-radius:12px;padding:14px;m
 article h3{margin:0}small{color:var(--mut)}p{overflow-wrap:anywhere}
 pre{overflow:auto;max-height:240px;background:var(--bg);padding:10px;border-radius:8px}
 .row{display:flex;gap:8px;flex-wrap:wrap}[hidden]{display:none!important}
+body{padding-bottom:90px}
+:root[data-theme=light]{--bg:#eef1f8;--card:#fff;--ink:#17203a;--mut:#5b6480;--ac:#3a46d4;--on:#fff;color-scheme:light}
+:root[data-theme=dark]{--bg:#121728;--card:#1c2339;--ink:#eef0fa;--mut:#a5adc8;--ac:#8f9bff;--on:#10142a;color-scheme:dark}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-radius:18px 18px 0 0;box-shadow:0 -4px 18px #0002;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav button{flex:1;background:none;color:var(--mut);padding:6px 0;font-size:12px}nav button span{display:block;font-size:22px}
+nav button.on{color:var(--ac);background:var(--bg);font-weight:800}
+button{transition:transform .15s,background .25s}button:active{transform:scale(.93)}
+article,details,#profil,.box{box-shadow:0 3px 14px #00000014}.box{background:var(--card);border-radius:12px;padding:14px;margin:12px 0}
+.page{animation:in .3s ease}@keyframes in{from{opacity:0;transform:translateY(12px)}}
+#msg{position:fixed;left:16px;right:16px;bottom:88px;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;z-index:6;margin:0}#msg:empty{display:none}
+#profil:not([hidden])~.hint,#share:not([hidden])~.hint{display:none}
+.still *{animation:none!important;transition:none!important}
 </style></head><body><main>
-<header><h1>Website Share</h1><button id="auth">Log masuk</button></header>
+<header><h1>🎮 Website Share</h1><button id="auth">Log masuk</button></header>
 <p id="msg" role="status"></p>
-<section id="profil" hidden><b>Profil saya</b>
+<section id="profil" hidden><b>👤 Profil saya</b>
 <input id="pname" maxlength="30" placeholder="Nama paparan"><textarea id="pbio" maxlength="200" placeholder="Tentang saya"></textarea>
-<div class="row"><button id="psave">Simpan profil</button><button id="mine">Script saya / semua</button></div><small id="myid"></small></section>
+<div class="row"><button id="psave">💾 Simpan profil</button><button id="mine">📂 Script saya / semua</button></div><small id="myid"></small></section>
 <details id="share" hidden><summary>Kongsi script baru</summary>
 <input id="t" maxlength="80" placeholder="Tajuk"><select id="pl"></select>
 <textarea id="d" maxlength="300" placeholder="Apa fungsi script ini?"></textarea>
 <textarea id="c" rows="8" maxlength="50000" placeholder="Tampal script di sini"></textarea>
-<button id="send">Kongsi script</button></details>
+<button id="send">🚀 Kongsi script</button></details>
 <details><summary>Peraturan komuniti</summary><p>Script untuk buat game sahaja. Dilarang cheat, exploit, virus atau curi data. Nyatakan pembuat asal. Hormati member lain.</p></details>
 <div class="row"><input id="q" placeholder="Cari script"><select id="f" autocomplete="off"></select><select id="sort" autocomplete="off"><option>Terbaru</option><option>Paling disukai</option></select><button id="rep" hidden>Laporan</button></div>
 <p id="who"></p>
@@ -59,13 +71,13 @@ function render(){
   const r=el('div','',a);r.className='row';
   const liked=likes.some(l=>l.sid===s.id&&l.uid===user?.uid);
   el('button',(liked?'♥ ':'♡ ')+nLike(s.id),r).onclick=()=>{if(need())return;const d=db.doc('likes/'+s.id+'_'+user.uid);(liked?d.delete():d.set({sid:s.id,uid:user.uid})).catch(fail)};
-  el('button','Lihat',r).onclick=()=>get(s,code=>{a.querySelector('pre')?.remove();el('pre',code,a)});
-  el('button','Copy',r).onclick=()=>get(s,code=>navigator.clipboard.writeText(code).then(()=>say('Sudah dicopy.'),fail));
-  el('button','Download',r).onclick=()=>get(s,code=>{const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([code]));l.download=(s.title.replace(/[^\w-]+/g,'_')||'script')+'.'+(EXT[s.platform]||'txt');l.click()});
+  el('button','👁️ Lihat',r).onclick=()=>get(s,code=>{a.querySelector('pre')?.remove();el('pre',code,a)});
+  el('button','📋 Copy',r).onclick=()=>get(s,code=>navigator.clipboard.writeText(code).then(()=>say('Sudah dicopy.'),fail));
+  el('button','⬇️ Download',r).onclick=()=>get(s,code=>{const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([code]));l.download=(s.title.replace(/[^\w-]+/g,'_')||'script')+'.'+(EXT[s.platform]||'txt');l.click()});
   const box=document.createElement('div');
-  el('button','Komen',r).onclick=()=>comments(s,box);
-  el('button','Report',r).onclick=()=>{if(need())return;const why=prompt('Kenapa report script ini?');if(why)db.doc('reports/'+s.id+'_'+user.uid).set({sid:s.id,uid:user.uid,reason:why.slice(0,200)}).then(()=>say('Laporan dihantar.'),()=>say('Anda sudah report script ini.'))};
-  if(user&&(admin||s.uid===user.uid))el('button','Padam',r).onclick=()=>{if(!confirm('Padam script ini?'))return;const w=db.batch().delete(db.doc('scripts/'+s.id)).delete(db.doc('codes/'+s.id));if(admin)reports.filter(x=>x.sid===s.id).forEach(x=>w.delete(db.doc('reports/'+x.id)));w.commit().catch(fail)};
+  el('button','💬 Komen',r).onclick=()=>comments(s,box);
+  el('button','🚩 Report',r).onclick=()=>{if(need())return;const why=prompt('Kenapa report script ini?');if(why)db.doc('reports/'+s.id+'_'+user.uid).set({sid:s.id,uid:user.uid,reason:why.slice(0,200)}).then(()=>say('Laporan dihantar.'),()=>say('Anda sudah report script ini.'))};
+  if(user&&(admin||s.uid===user.uid))el('button','🗑️ Padam',r).onclick=()=>{if(!confirm('Padam script ini?'))return;const w=db.batch().delete(db.doc('scripts/'+s.id)).delete(db.doc('codes/'+s.id));if(admin)reports.filter(x=>x.sid===s.id).forEach(x=>w.delete(db.doc('reports/'+x.id)));w.commit().catch(fail)};
   a.append(box);
  }
 }
@@ -117,4 +129,33 @@ else{
    .then(()=>{$('t').value=$('d').value=$('c').value='';say('Script dikongsi.')},fail).finally(()=>$('send').disabled=false);
  };
 }
+</script><script>
+(()=>{
+const main=document.querySelector('main'),P={},nav=document.createElement('nav');
+const store=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch(e){return null}};
+const tabs=[['home','🏠','Utama'],['send','➕','Hantar'],['news','📢','Update'],['me','👤','Profil'],['set','⚙️','Tetapan']];
+const rest=[...main.children].filter(e=>!['HEADER','P'].includes(e.tagName)||e.id==='who');
+tabs.forEach(([k,i,n])=>{const d=P[k]=document.createElement('div');d.className='page';d.hidden=true;main.append(d);
+ const b=document.createElement('button');b.innerHTML='<span>'+i+'</span>'+n;b.onclick=()=>go(k);nav.append(b);d.tab=b});
+function go(k){for(const x in P){P[x].hidden=x!==k;P[x].tab.className=x===k?'on':''}scrollTo(0,0)}
+rest.forEach(e=>P[e.id==='profil'?'me':e.id==='share'?'send':'home'].append(e));
+document.body.append(nav);$('share').open=true;
+const hint='<div class="box hint">🔒 Tekan <b>Log masuk</b> di atas dahulu.</div>';
+P.send.insertAdjacentHTML('beforeend',hint);P.me.insertAdjacentHTML('beforeend',hint);
+P.news.innerHTML='<div class="box" id="post" hidden><textarea id="ut" maxlength="500" placeholder="Tulis update untuk member"></textarea><button id="ub">📢 Siarkan</button></div><div id="news"></div><div class="box"><b>✨ Versi 2</b><p>Menu bawah, tema, like, komen, report dan profil member.</p></div>';
+P.set.innerHTML='<div class="box"><b>🎨 Tema</b><select id="theme"><option value="">Ikut phone</option><option value="light">☀️ Terang</option><option value="dark">🌙 Gelap</option></select><b>🔠 Saiz tulisan</b><select id="size"><option value="16px">Biasa</option><option value="18px">Besar</option></select><b>🎞️ Animasi</b><select id="anim"><option value="">Hidup</option><option value="still">Mati</option></select></div><div class="box"><button id="link">🔗 Copy link website</button></div>';
+const apply=()=>{document.documentElement.dataset.theme=$('theme').value;document.body.style.fontSize=$('size').value;document.body.className=$('anim').value};
+['theme','size','anim'].forEach(k=>{const v=store(k);if(v!==null)$(k).value=v;$(k).onchange=()=>{store(k,$(k).value);apply()}});apply();
+$('link').onclick=()=>navigator.clipboard.writeText(location.href).then(()=>say('✅ Link dicopy.'));
+$('mine').addEventListener('click',()=>go('home'));
+let t;new MutationObserver(()=>{clearTimeout(t);if($('msg').textContent)t=setTimeout(()=>say(''),4000)}).observe($('msg'),{childList:true});
+go('home');
+if(db){
+ let list=[];
+ const show=()=>{$('post').hidden=!admin;const n=$('news');n.textContent='';list.forEach(u=>{const d=el('div','',n);d.className='box';el('small','📢 '+new Date(u.at).toLocaleDateString('ms-MY'),d);el('p',u.text,d);if(admin)el('button','🗑️ Padam',d).onclick=()=>db.doc('updates/'+u.id).delete().catch(fail)})};
+ db.collection('updates').orderBy('at','desc').limit(20).onSnapshot(s=>{list=s.docs.map(d=>({id:d.id,...d.data()}));show()},fail);
+ P.news.tab.addEventListener('click',show);
+ $('ub').onclick=()=>{const text=$('ut').value.trim();if(text)db.collection('updates').add({text,at:Date.now()}).then(()=>$('ut').value='',fail)};
+}
+})();
 </script></body></html>
