@@ -171,7 +171,7 @@ rest.forEach(e=>P[e.id==='profil'?'me':e.id==='share'?'send':'home'].append(e));
 document.body.append(nav);$('share').open=true;
 const hint='<div class="box hint">🔒 Tekan <b>Log masuk</b> di atas dahulu.</div>';
 P.send.insertAdjacentHTML('beforeend',hint);P.me.insertAdjacentHTML('beforeend',hint);
-P.news.innerHTML='<div class="box" id="post" hidden><textarea id="ut" maxlength="500" placeholder="Tulis update untuk member"></textarea><button id="ub">📢 Siarkan</button></div><div id="news"></div><div class="box"><b>✨ Versi 4</b><p>Rupa SCRIPT HUB, statistik, bookmark dan kiraan download.</p><b>Versi 3</b><p>Gambar profil, gambar script dan 10 script baru.</p><b>Versi 2</b><p>Menu bawah, tema, like, komen, report dan profil member.</p></div>';
+P.news.innerHTML='<div class="box" id="post" hidden><textarea id="ut" maxlength="500" placeholder="Tulis update untuk member"></textarea><button id="ub">📢 Siarkan</button></div><div id="news"></div><div class="box"><b>✨ Versi 5</b><p>Reka bentuk baru yang lebih kemas, test kod dan Discord.</p><b>Versi 4</b><p>Rupa SCRIPT HUB, statistik, bookmark dan kiraan download.</p><b>Versi 3</b><p>Gambar profil, gambar script dan 10 script baru.</p><b>Versi 2</b><p>Menu bawah, tema, like, komen, report dan profil member.</p></div>';
 P.set.innerHTML='<div class="box"><b>🎨 Tema</b><select id="theme"><option value="">🌌 Asal (gelap)</option><option value="light">☀️ Terang</option><option value="dark">🌙 Gelap</option></select><b>🔠 Saiz tulisan</b><select id="size"><option value="16px">Biasa</option><option value="18px">Besar</option></select><b>🎞️ Animasi</b><select id="anim"><option value="">Hidup</option><option value="still">Mati</option></select></div><div class="box"><button id="link">🔗 Copy link website</button></div>';
 const apply=()=>{document.documentElement.dataset.theme=$('theme').value;document.body.style.fontSize=$('size').value;document.body.className=$('anim').value};
 ['theme','size','anim'].forEach(k=>{const v=store(k);if(v!==null)$(k).value=v;$(k).onchange=()=>{store(k,$(k).value);apply()}});apply();
@@ -444,7 +444,7 @@ let users={},roles={},online=[];
 const ROLE={owner:'👑 Owner',admin:'🛡️ Admin',moderator:'🔧 Moderator'};
 window.tagOf=u=>[ROLE[roles[u]],users[u]?.utag].filter(Boolean).join(' • ');
 function modal(title,lines){const m=el('div','',document.body);m.className='modal';const b=el('div','',m);el('h3',title,b);(lines.length?lines:['Tiada lagi.']).forEach(x=>el('p',x,b));el('button','Tutup',b).onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove()}}
-if(LS('ver')!=='5')setTimeout(()=>modal('✨ Update baru!',['Loading screen Selamat Datang','Tekan kotak statistik untuk lihat senarai','Lihat siapa yang online','Tag di sebelah nama','Automod dan saiz butang']),2300),LS('ver','5');
+if(LS('ver')!=='6')setTimeout(()=>modal('✨ Update baru!',['🎨 Rupa baru yang lebih kemas','🧭 Ikon menu baru','🗂️ Kad script lebih tersusun','🧪 Test kod JavaScript','💬 Butang Discord di Tetapan']),2300),LS('ver','6');
 document.querySelector('.stats').insertAdjacentHTML('beforeend','<div><b id="s5">0</b>🟢 Online</div>');
 const by=id=>items.find(x=>x.id===id)?.title||id;
 const list=[['📜 Script',()=>items.map(x=>x.title+' ('+x.platform+')')],['👨‍💻 Creator',()=>[...new Set(items.map(x=>x.uid))].map(u=>{const m=items.filter(x=>x.uid===u);return(users[u]?.name||m[0].author)+': '+m.length+' script'})],['⬇️ Download',()=>[...new Set(downs.map(d=>d.sid))].map(i=>by(i)+': '+nDown(i))],['👥 Member',()=>Object.keys(users).map(u=>(users[u].name||'Ahli')+' '+window.tagOf(u))],['🟢 Online',()=>online.map(o=>o.member?'👤 '+o.name:'👻 Tetamu')]];
@@ -572,4 +572,34 @@ sv.className='row';
 $('theme').parentElement.insertAdjacentHTML('afterend','<div class="box"><a href="https://discord.gg/Yy24CwKhFj" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:10px;background:#5865f2;color:#fff;padding:12px;border-radius:10px;text-decoration:none;font-weight:800"><img src="https://cdn.jsdelivr.net/npm/simple-icons@13.0.0/icons/discord.svg" alt="" width="26" height="26" style="filter:invert(1)">Sertai Discord kami</a></div>');
 const q=new URLSearchParams(location.search).get('q');if(q){$('q').value=q;render()}
 })();
+</script><style>
+:root{--line:#94a3c829;--soft:#94a3c81a}
+body{font-size:15px;line-height:1.55}main{padding:0 16px 24px}
+header{position:sticky;top:0;z-index:4;background:var(--bg);margin:0 -16px;padding:10px 16px;border-bottom:1px solid var(--line)}
+h1{border:0;margin:0;font-size:1.2rem;letter-spacing:.5px}
+button{border-radius:10px;font-weight:600;font-size:.9rem;min-height:40px}
+input,textarea,select{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--ac);outline-offset:1px}
+article,details,#profil,.box{border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 6px 20px #0000001f}
+.hero{margin:14px 0;padding:26px 16px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(160deg,#3b82f626,#8b5cf61f)}
+.hero h2{font-size:1.65rem;letter-spacing:-.5px}.hero p{margin:8px 0 16px}
+.hero .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hero .row button+button{background:var(--pop)}
+.stats{gap:10px}.stats div{border-radius:14px;padding:12px;color:var(--mut);font-size:.82rem;background:var(--card)}.stats b{font-size:1.35rem;color:var(--ink)}
+p.row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+p.row button,article .row button,#profil .row button+button{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+p.row button{font-size:.78rem;padding:8px 4px}
+div.row:has(#q){display:grid;grid-template-columns:1fr 1fr;gap:8px}#q{grid-column:1/-1}div.row:has(#q)>*{margin:0}
+article h3{font-size:1.05rem;margin:8px 0 2px}article p{margin:8px 0}
+article>button{background:none;color:var(--ac);padding:0 4px;min-height:0}
+article .row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+article .row button{font-size:.78rem;padding:8px 4px}article .row button:nth-child(3){background:var(--ac);color:var(--on);border-color:transparent}
+.shot{border-radius:12px;display:block;margin:10px 0}pre{font-size:.8rem;border:1px solid var(--line);border-radius:12px}
+nav{border-top:1px solid var(--line);padding-top:8px}nav button{font-size:11px;border:0}nav button span{display:block;height:24px}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{background:#3b82f622;color:var(--ac)}
+.modal{backdrop-filter:blur(6px)}.modal>div{border:1px solid var(--line);border-radius:22px;animation:in .3s ease}
+.modal h3{margin-top:0;font-size:1.2rem;text-align:center}.modal p{background:var(--soft);border-radius:10px;padding:9px 12px;margin:8px 0}.modal>div>button{width:100%;margin-top:6px}
+</style>
+<script>
+['<path d="M3 11l9-8 9 8M5 10v10h14V10"/>','<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>','<path d="M6 8a6 6 0 0112 0c0 7 3 7 3 9H3c0-2 3-2 3-9M10 21h4"/>','<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>','<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/>'].forEach((p,i)=>{const e=document.querySelectorAll('nav button span')[i];if(e)e.innerHTML='<svg viewBox="0 0 24 24">'+p+'</svg>'});
 </script></body>
