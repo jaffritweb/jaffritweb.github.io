@@ -94,10 +94,10 @@ function render(){
   if(onlyRep)reports.filter(r=>r.sid===s.id).forEach(r=>el('p','Laporan: '+r.reason,a));
   const r=el('div','',a);r.className='row';
   const liked=likes.some(l=>l.sid===s.id&&l.uid===user?.uid);
-  el('button',(liked?'♥ ':'♡ ')+nLike(s.id),r).onclick=()=>{if(need())return;const d=db.doc('likes/'+s.id+'_'+user.uid);(liked?d.delete():d.set({sid:s.id,uid:user.uid})).catch(fail)};
+  el('button',(liked?'♥ ':'♡ ')+nLike(s.id),r).onclick=()=>{if(need())return;const d=db.doc('likes/'+s.id+'_'+user.uid);(liked?d.delete():d.set({sid:s.id,uid:user.uid,at:Date.now()})).catch(fail)};
   el('button','👁️ Lihat',r).onclick=()=>get(s,code=>{a.querySelector('pre')?.remove();el('pre',code,a)});
   el('button','📋 Copy',r).onclick=()=>get(s,code=>navigator.clipboard.writeText(code).then(()=>say('Sudah dicopy.'),fail));
-  el('button','⬇️ Download '+nDown(s.id),r).onclick=()=>get(s,code=>{db.doc('downloads/'+s.id+'_'+user.uid).set({sid:s.id,uid:user.uid}).catch(()=>{});const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([code]));l.download=(s.title.replace(/[^\w-]+/g,'_')||'script')+'.'+(EXT[s.platform]||'txt');l.click()});
+  el('button','⬇️ Download '+nDown(s.id),r).onclick=()=>get(s,code=>{db.doc('downloads/'+s.id+'_'+user.uid).set({sid:s.id,uid:user.uid,at:Date.now()}).catch(()=>{});const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([code]));l.download=(s.title.replace(/[^\w-]+/g,'_')||'script')+'.'+(EXT[s.platform]||'txt');l.click()});
   el('button',saved.has(s.id)?'🔖 Disimpan':'🔖 Simpan',r).onclick=()=>{saved.has(s.id)?saved.delete(s.id):saved.add(s.id);try{localStorage.setItem('saved',JSON.stringify([...saved]))}catch(e){}render()};
   el('button','📤 Kongsi',r).onclick=()=>{const u=location.origin+location.pathname+'?q='+encodeURIComponent(s.title);navigator.share?navigator.share({title:s.title,url:u}).catch(()=>{}):navigator.clipboard.writeText(u).then(()=>say('✅ Link dicopy.'))};
   if(s.platform==='Lain-lain')el('button','▶️ Test',r).onclick=()=>get(s,code=>window.playground(code));
@@ -400,14 +400,34 @@ print(inventori)`],
 [O,"Kiraan Perlanggaran (JavaScript)","Semak dua kotak bersentuhan.","function hit(a, b) {\n  return a.x < b.x + b.w && a.x + a.w > b.x &&\n         a.y < b.y + b.h && a.y + a.h > b.y;\n}"],
 [O,"Timer Game (Python)","Kira masa pemain.","import time\nmula = time.time()\ninput(\"Tekan Enter bila siap\")\nprint(round(time.time() - mula, 2), \"saat\")"],
 [O,"Senjata Rawak (Python)","Peluang jarang dan biasa.","import random\nprint(random.choices([\"kayu\", \"besi\", \"emas\"], weights=[70, 25, 5])[0])"],
-[O,"Nombor Rawak (Lua)","Untuk mana-mana game Lua.","math.randomseed(os.time())\nprint(math.random(1, 100))"]];
+[O,"Nombor Rawak (Lua)","Untuk mana-mana game Lua.","math.randomseed(os.time())\nprint(math.random(1, 100))"],
+[R,"Sistem Data Coins (Simpan)","Simpan Coins pemain. Hidupkan API Services dalam Game Settings.","local ds = game:GetService(\"DataStoreService\"):GetDataStore(\"Coins\")\ngame.Players.PlayerAdded:Connect(function(p)\n\tlocal f = Instance.new(\"Folder\", p); f.Name = \"leaderstats\"\n\tlocal c = Instance.new(\"IntValue\", f); c.Name = \"Coins\"\n\tlocal ok, v = pcall(ds.GetAsync, ds, p.UserId)\n\tif ok then c.Value = v or 0 else c:SetAttribute(\"Gagal\", true) end\nend)\ngame.Players.PlayerRemoving:Connect(function(p)\n\tlocal c = p.leaderstats.Coins\n\tif not c:GetAttribute(\"Gagal\") then pcall(ds.SetAsync, ds, p.UserId, c.Value) end\nend)"],
+[R,"Tween Pintu Lancar","Pintu naik dengan smooth bila disentuh.","local T = game:GetService(\"TweenService\")\nlocal d = script.Parent\nlocal start = d.Position\nlocal busy = false\nd.Touched:Connect(function()\n\tif busy then return end\n\tbusy = true\n\tT:Create(d, TweenInfo.new(1), {Position = start + Vector3.new(0, 10, 0)}):Play()\n\ttask.wait(4)\n\tT:Create(d, TweenInfo.new(1), {Position = start}):Play()\n\ttask.wait(1)\n\tbusy = false\nend)"],
+[R,"Checkpoint Obby","Muncul semula di checkpoint. Guna SpawnLocation untuk lebih kekal. Script dalam Part.","script.Parent.Touched:Connect(function(hit)\n\tlocal p = game.Players:GetPlayerFromCharacter(hit.Parent)\n\tif p then p.RespawnLocation = script.Parent end\nend)"],
+[R,"Timer Pusingan","Kira detik setiap pusingan. ServerScriptService.","while true do\n\tfor i = 60, 1, -1 do\n\t\tworkspace:SetAttribute(\"Masa\", i)\n\t\ttask.wait(1)\n\tend\n\tprint(\"Pusingan tamat\")\nend"],
+[R,"Beri Tool Bila Masuk","Salin tool dari ServerStorage bernama Pedang.","game.Players.PlayerAdded:Connect(function(p)\n\tp.CharacterAdded:Connect(function()\n\t\tlocal t = game.ServerStorage:FindFirstChild(\"Pedang\")\n\t\tif t then t:Clone().Parent = p:WaitForChild(\"Backpack\") end\n\tend)\nend)"],
+[R,"Kill Feed Ringkas","Cetak nama pemain bila mati.","game.Players.PlayerAdded:Connect(function(p)\n\tp.CharacterAdded:Connect(function(c)\n\t\tc:WaitForChild(\"Humanoid\").Died:Connect(function()\n\t\t\tprint(p.Name .. \" telah mati\")\n\t\tend)\n\tend)\nend)"],
+[U,"Tukar Scene","Panggil Load(\"NamaScene\") dari butang.","using UnityEngine;\nusing UnityEngine.SceneManagement;\npublic class Menu : MonoBehaviour {\n    public void Load(string scene) { SceneManager.LoadScene(scene); }\n}"],
+[U,"Sistem HP","Panggil Damage() untuk kurangkan nyawa.","using UnityEngine;\npublic class Health : MonoBehaviour {\n    public int hp = 100;\n    public void Damage(int n) {\n        hp -= n;\n        if (hp <= 0) Destroy(gameObject);\n    }\n}"],
+[U,"Spawner Musuh","Cipta prefab setiap beberapa saat.","using UnityEngine;\npublic class Spawner : MonoBehaviour {\n    public GameObject prefab;\n    public float every = 2f;\n    void Start() { InvokeRepeating(nameof(Spawn), 1f, every); }\n    void Spawn() { Instantiate(prefab, transform.position, Quaternion.identity); }\n}"],
+[U,"Jeda Game","Tekan Esc (Input Manager lama).","using UnityEngine;\npublic class Pause : MonoBehaviour {\n    void Update() {\n        if (Input.GetKeyDown(KeyCode.Escape)) Time.timeScale = Time.timeScale > 0 ? 0 : 1;\n    }\n}"],
+[G,"Sistem HP (Godot 4)","Panggil damage() dari mana-mana.","extends Node\n\nvar hp := 100\n\nfunc damage(n: int):\n\thp -= n\n\tif hp <= 0:\n\t\tget_parent().queue_free()"],
+[G,"Kamera Gegar (Godot 4)","Letak pada Camera2D, panggil shake().","extends Camera2D\n\nvar power := 0.0\n\nfunc shake():\n\tpower = 8.0\n\nfunc _process(delta):\n\toffset = Vector2(randf_range(-power, power), randf_range(-power, power))\n\tpower = move_toward(power, 0.0, 30.0 * delta)"],
+[G,"Tukar Scene (Godot 4)","Tekan Enter. Tukar laluan fail scene.","extends Node\n\nfunc _unhandled_input(event):\n\tif event.is_action_pressed(\"ui_accept\"):\n\t\tget_tree().change_scene_to_file(\"res://level2.tscn\")"],
+[M,"Lompat dan Graviti","Step Event. Perlu obj_dinding; set vsp = 0 dalam Create.","vsp += 0.5;\nif (place_meeting(x, y + 1, obj_dinding) && keyboard_check_pressed(vk_space)) vsp = -10;\nif (place_meeting(x, y + vsp, obj_dinding)) vsp = 0;\ny += vsp;"],
+[M,"Sistem HP (GameMaker)","Set hp = 100 dalam Create, ini untuk Step.","if (hp <= 0) instance_destroy();"],
+[O,"Simpan Data JSON (Python)","Simpan dan baca data game.","import json\ndata = {\"level\": 3, \"coins\": 50}\nwith open(\"save.json\", \"w\") as f: json.dump(data, f)\nwith open(\"save.json\") as f: print(json.load(f))"],
+[O,"Game Loop (JavaScript)","Asas game web.","let last = 0;\nfunction loop(t) {\n  const dt = (t - last) / 1000; last = t;\n  requestAnimationFrame(loop);\n}\nrequestAnimationFrame(loop);"],
+[O,"Kocok Senarai (JavaScript)","Untuk kad atau soalan rawak.","const a = [1, 2, 3, 4, 5];\nfor (let i = a.length - 1; i > 0; i--) {\n  const j = Math.floor(Math.random() * (i + 1));\n  [a[i], a[j]] = [a[j], a[i]];\n}\nconsole.log(a.join(\", \"));"],
+[O,"Sistem Level XP (Python)","Naik level bila XP cukup.","level, xp = 1, 0\ndef tambah(n):\n    global level, xp\n    xp += n\n    while xp >= level * 100:\n        xp -= level * 100\n        level += 1\ntambah(350)\nprint(level, xp)"],
+[O,"Jarak Dua Titik (Lua)","Berguna untuk AI musuh.","local function jarak(x1, y1, x2, y2)\n  return math.sqrt((x2 - x1)^2 + (y2 - y1)^2)\nend\nprint(jarak(0, 0, 3, 4))"]];
 const b=document.createElement('button');b.textContent='🤖 Muat naik script ShareBot';b.hidden=true;
 const tab=[...document.querySelectorAll('nav button')];
 $('share').before(b);
 tab[1].addEventListener('click',()=>b.hidden=!admin);
 let sent=[];try{sent=JSON.parse(localStorage.getItem('botsent')||'[]')}catch(e){}
 const keep=id=>{sent.push(id);try{localStorage.setItem('botsent',JSON.stringify(sent))}catch(e){}};
-if(db)auth.onAuthStateChanged(u=>u&&setTimeout(()=>{const day=new Date().toDateString();try{if(!admin||localStorage.getItem('botday2')===day)return;localStorage.setItem('botday2',day)}catch(e){return}b.onclick()},4000));
+if(db)auth.onAuthStateChanged(u=>u&&setTimeout(()=>{const day=new Date().toDateString();try{if(!admin||localStorage.getItem('botday3')===day)return;localStorage.setItem('botday3',day)}catch(e){return}b.onclick()},4000));
 b.onclick=async()=>{
  b.disabled=true;let n=0;
  try{
@@ -442,9 +462,9 @@ if(db){
 const LS=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch(e){return null}};
 let users={},roles={},online=[];
 const ROLE={owner:'👑 Owner',admin:'🛡️ Admin',moderator:'🔧 Moderator'};
-window.tagOf=u=>[ROLE[roles[u]],users[u]?.utag].filter(Boolean).join(' • ');
+window.tagOf=u=>[users[u]?.flag,ROLE[roles[u]],users[u]?.utag].filter(Boolean).join(' • ');
 function modal(title,lines){const m=el('div','',document.body);m.className='modal';const b=el('div','',m);el('h3',title,b);(lines.length?lines:['Tiada lagi.']).forEach(x=>el('p',x,b));el('button','Tutup',b).onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove()}}
-if(LS('ver')!=='6')setTimeout(()=>modal('✨ Update baru!',['🎨 Rupa baru yang lebih kemas','🧭 Ikon menu baru','🗂️ Kad script lebih tersusun','🧪 Test kod JavaScript','💬 Butang Discord di Tetapan']),2300),LS('ver','6');
+if(LS('ver')!=='7')setTimeout(()=>modal('✨ Update baru!',['🔔 Notifikasi like dan komen','👁️ Views dan statistik script','🚩 Bendera negara di profil','🏆 Top creator','📜 20 script baru']),2300),LS('ver','7');
 document.querySelector('.stats').insertAdjacentHTML('beforeend','<div><b id="s5">0</b>🟢 Online</div>');
 const by=id=>items.find(x=>x.id===id)?.title||id;
 const list=[['📜 Script',()=>items.map(x=>x.title+' ('+x.platform+')')],['👨‍💻 Creator',()=>[...new Set(items.map(x=>x.uid))].map(u=>{const m=items.filter(x=>x.uid===u);return(users[u]?.name||m[0].author)+': '+m.length+' script'})],['⬇️ Download',()=>[...new Set(downs.map(d=>d.sid))].map(i=>by(i)+': '+nDown(i))],['👥 Member',()=>Object.keys(users).map(u=>(users[u].name||'Ahli')+' '+window.tagOf(u))],['🟢 Online',()=>online.map(o=>o.member?'👤 '+o.name:'👻 Tetamu')]];
@@ -602,4 +622,39 @@ nav button.on{background:#3b82f622;color:var(--ac)}
 </style>
 <script>
 ['<path d="M3 11l9-8 9 8M5 10v10h14V10"/>','<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>','<path d="M6 8a6 6 0 0112 0c0 7 3 7 3 9H3c0-2 3-2 3-9M10 21h4"/>','<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>','<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/>'].forEach((p,i)=>{const e=document.querySelectorAll('nav button span')[i];if(e)e.innerHTML='<svg viewBox="0 0 24 24">'+p+'</svg>'});
+</script><style>body[data-in] #auth{display:none}header{gap:8px}header h1{margin-right:auto}#bell b{color:#f87171}</style>
+<script>
+(()=>{
+const pop=(title,lines)=>{const m=el('div','',document.body);m.className='modal';const b=el('div','',m);el('h3',title,b);(lines.length?lines:['Belum ada apa-apa.']).forEach(x=>el('p',x,b));el('button','Tutup',b).onclick=()=>m.remove();return b};
+let views=[],coms=[],names={};
+const count=(a,id)=>a.filter(x=>x.sid===id).length;
+const bell=document.createElement('button');bell.id='bell';bell.hidden=true;$('auth').before(bell);
+const fb=document.createElement('button');fb.textContent='Facebook';$('auth').after(fb);
+const out=el('button','🚪 Log keluar',$('theme').parentElement);out.onclick=()=>{if(confirm('Log keluar?'))$('auth').click()};
+const mine=()=>items.filter(x=>x.uid===user?.uid&&!x.bot);
+const events=()=>{const ids=new Set(items.filter(x=>x.uid===user?.uid).map(x=>x.id));return[...likes.map(x=>({...x,k:'❤️ suka'})),...coms.map(x=>({...x,k:'💬 komen'})),...downs.map(x=>({...x,k:'⬇️ download'}))].filter(x=>ids.has(x.sid)&&x.uid!==user.uid).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,30)};
+const seen=()=>{try{return +localStorage.getItem('seen_'+user.uid)||0}catch(e){return 0}};
+const box=document.createElement('div');box.className='box';box.hidden=true;$('profil').after(box);
+function draw(){
+ bell.hidden=!user;box.hidden=!user;if(!user)return;
+ const n=events().filter(x=>(x.at||0)>seen()).length;bell.textContent='🔔';if(n)el('b',' '+n,bell);
+ box.textContent='';el('b','📜 Script saya',box);
+ const list=mine();if(!list.length)el('p','Anda belum kongsi script.',box);
+ list.forEach(x=>{const b=el('button',x.title+' • 👁️ '+count(views,x.id),box);b.style.cssText='display:block;width:100%;margin-top:8px';b.onclick=()=>pop('📊 '+x.title,['👁️ Views: '+count(views,x.id),'❤️ Like: '+count(likes,x.id),'⬇️ Download: '+count(downs,x.id),'💬 Komen: '+count(coms,x.id),'📅 '+new Date(x.at).toLocaleDateString('ms-MY')])});
+}
+bell.onclick=async()=>{const ev=events();for(const x of ev)if(!names[x.uid])names[x.uid]=(await db.doc('users/'+x.uid).get()).data()?.name||'Ahli';
+ pop('🔔 Notifikasi',ev.map(x=>names[x.uid]+' '+x.k+' "'+(items.find(i=>i.id===x.sid)?.title||'')+'"'+(x.text?': '+x.text:'')));try{localStorage.setItem('seen_'+user.uid,Date.now())}catch(e){}draw()};
+const base=render;render=()=>{base();draw()};
+el('button','🏆 Top creator',$('sv').parentElement).onclick=()=>{const t={};items.filter(x=>!x.bot).forEach(x=>{t[x.author]=(t[x.author]||0)+count(likes,x.id)+count(downs,x.id)});pop('🏆 Top creator',Object.entries(t).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([n,p],i)=>(i+1)+'. '+n+': '+p+' mata'))};
+const sel=document.createElement('select');sel.id='flag';$('pbio').after(sel);sel.add(new Option('Pilih negara',''));
+const dn=new Intl.DisplayNames(['ms'],{type:'region'});
+'MY ID SG BN TH PH VN MM KH LA IN PK BD CN HK TW JP KR SA AE QA EG TR IR IQ PS JO MA DZ NG ZA KE GB IE FR DE ES PT IT NL BE CH SE NO DK FI PL RU UA US CA MX BR AR CL CO PE AU NZ'.split(' ').map(c=>[dn.of(c),String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt()))]).sort().forEach(([n,f])=>sel.add(new Option(f+' '+n,f)));
+if(!db)return;
+const g0=get;get=(x,done)=>{g0(x,done);if(user&&x.uid!==user.uid)db.doc('views/'+x.id+'_'+user.uid).set({sid:x.id,uid:user.uid}).catch(()=>{})};
+db.collection('views').onSnapshot(q=>{views=q.docs.map(d=>d.data());draw()},fail);
+db.collection('comments').orderBy('at','desc').limit(100).onSnapshot(q=>{coms=q.docs.map(d=>d.data());draw()},fail);
+fb.onclick=()=>auth.signInWithPopup(new firebase.auth.FacebookAuthProvider()).catch(fail);
+auth.onAuthStateChanged(u=>{document.body.toggleAttribute('data-in',!!u);fb.hidden=!!u;draw();if(u)db.doc('users/'+u.uid).get().then(d=>sel.value=d.data()?.flag||'')});
+sel.onchange=()=>auth.currentUser&&db.doc('users/'+auth.currentUser.uid).set({flag:sel.value},{merge:true}).then(()=>say('✅ Negara disimpan.'),fail);
+})();
 </script></body>
