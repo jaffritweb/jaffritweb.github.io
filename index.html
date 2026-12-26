@@ -104,7 +104,7 @@ function render(){
   const box=document.createElement('div');
   el('button','💬 Komen',r).onclick=()=>comments(s,box);
   el('button','🚩 Report',r).onclick=()=>{if(need())return;const why=prompt('Kenapa report script ini?');if(why)db.doc('reports/'+s.id+'_'+user.uid).set({sid:s.id,uid:user.uid,reason:why.slice(0,200)}).then(()=>say('Laporan dihantar.'),()=>say('Anda sudah report script ini.'))};
-  if(user&&(admin||s.uid===user.uid))el('button','🗑️ Padam',r).onclick=()=>{if(!confirm('Padam script ini?'))return;const w=db.batch().delete(db.doc('scripts/'+s.id)).delete(db.doc('codes/'+s.id));if(admin)reports.filter(x=>x.sid===s.id).forEach(x=>w.delete(db.doc('reports/'+x.id)));w.commit().catch(fail)};
+  if(user&&(admin||s.uid===user.uid))el('button','🗑️ Padam',r).onclick=()=>{if(!confirm('Padam script ini?'))return;const w=db.batch().delete(db.doc('scripts/'+s.id)).delete(db.doc('codes/'+s.id));if(admin)reports.filter(x=>x.sid===s.id).forEach(x=>w.delete(db.doc('reports/'+x.id)));w.commit().then(()=>admin&&window.audit?.('Padam script: '+s.title),fail)};
   a.append(box);
  }
 }
@@ -120,7 +120,7 @@ async function comments(s,box){
   const got=await db.collection('comments').where('sid','==',s.id).get();
   got.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>x.at-y.at).forEach(c=>{
    const p=el('p',c.author+': '+c.text+' ',box);
-   if(user&&(admin||c.uid===user.uid))el('button','Padam',p).onclick=()=>db.doc('comments/'+c.id).delete().then(()=>comments(s,box),fail);
+   if(user&&(admin||c.uid===user.uid))el('button','Padam',p).onclick=()=>db.doc('comments/'+c.id).delete().then(()=>{if(admin&&c.uid!==user.uid)window.audit?.('Padam komen '+c.author+': '+c.text.slice(0,80));comments(s,box)},fail);
   });
   const i=el('input','',box);i.placeholder='Tulis komen';i.maxLength=500;
   el('button','Hantar',box).onclick=()=>{if(need()||!i.value.trim())return;db.collection('comments').add({sid:s.id,uid:user.uid,author:$('pname').value||'Ahli',text:i.value.trim(),at:Date.now()}).then(()=>comments(s,box),fail)};
@@ -464,7 +464,7 @@ let users={},roles={},online=[];
 const ROLE={owner:'👑 Owner',admin:'🛡️ Admin',moderator:'🔧 Moderator'};
 window.tagOf=u=>[users[u]?.flag,ROLE[roles[u]],users[u]?.utag].filter(Boolean).join(' • ');
 function modal(title,lines){const m=el('div','',document.body);m.className='modal';const b=el('div','',m);el('h3',title,b);(lines.length?lines:['Tiada lagi.']).forEach(x=>el('p',x,b));el('button','Tutup',b).onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove()}}
-if(LS('ver')!=='7')setTimeout(()=>modal('✨ Update baru!',['🔔 Notifikasi like dan komen','👁️ Views dan statistik script','🚩 Bendera negara di profil','🏆 Top creator','📜 20 script baru']),2300),LS('ver','7');
+if(LS('ver')!=='8')setTimeout(()=>modal('✨ Update baru!',['⌨️ Lebih banyak arahan owner','📋 Audit log','🎨 Warna, font dan butang baru']),2300),LS('ver','8');
 document.querySelector('.stats').insertAdjacentHTML('beforeend','<div><b id="s5">0</b>🟢 Online</div>');
 const by=id=>items.find(x=>x.id===id)?.title||id;
 const list=[['📜 Script',()=>items.map(x=>x.title+' ('+x.platform+')')],['👨‍💻 Creator',()=>[...new Set(items.map(x=>x.uid))].map(u=>{const m=items.filter(x=>x.uid===u);return(users[u]?.name||m[0].author)+': '+m.length+' script'})],['⬇️ Download',()=>[...new Set(downs.map(d=>d.sid))].map(i=>by(i)+': '+nDown(i))],['👥 Member',()=>Object.keys(users).map(u=>(users[u].name||'Ahli')+' '+window.tagOf(u))],['🟢 Online',()=>online.map(o=>o.member?'👤 '+o.name:'👻 Tetamu')]];
@@ -656,5 +656,55 @@ db.collection('comments').orderBy('at','desc').limit(100).onSnapshot(q=>{coms=q.
 fb.onclick=()=>auth.signInWithPopup(new firebase.auth.FacebookAuthProvider()).catch(fail);
 auth.onAuthStateChanged(u=>{document.body.toggleAttribute('data-in',!!u);fb.hidden=!!u;draw();if(u)db.doc('users/'+u.uid).get().then(d=>sel.value=d.data()?.flag||'')});
 sel.onchange=()=>auth.currentUser&&db.doc('users/'+auth.currentUser.uid).set({flag:sel.value},{merge:true}).then(()=>say('✅ Negara disimpan.'),fail);
+})();
+</script><style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap');
+:root,:root[data-theme=dark]{--bg:#070b17;--card:#11182c;--ac:#4f8cff;--pop:#a855f7;--ink:#f1f4ff;--mut:#9aa6c4}
+body{font-family:Poppins,Inter,system-ui,sans-serif;background:radial-gradient(900px 500px at 50% -10%,#4f8cff1f,transparent),var(--bg)}
+h1{background:linear-gradient(90deg,var(--ac),var(--pop));-webkit-background-clip:text;background-clip:text;color:transparent}
+button{background:linear-gradient(135deg,var(--ac),var(--pop));box-shadow:0 4px 12px #4f8cff26}
+article .row button,p.row button,nav button,article>button,#profil .row button+button{box-shadow:none}
+nav button{background:none}nav button.on{background:linear-gradient(135deg,#4f8cff30,#a855f730)}
+.stats div{border-top:3px solid var(--ac)}.stats div:nth-child(even){border-top-color:var(--pop)}
+article:hover{box-shadow:0 10px 28px #4f8cff30}
+#cmds{max-height:240px;overflow:auto;margin:8px 0;overscroll-behavior:contain}#cmds button{display:block;width:100%;text-align:left;margin:4px 0;background:var(--soft);color:var(--ink);box-shadow:none}
+#out{max-height:260px;overflow:auto;white-space:pre-wrap}
+</style>
+<script>
+(()=>{
+if(!db||!$('run'))return;
+let role='';
+window.audit=action=>user&&db.collection('audit').add({uid:user.uid,name:($('pname').value||'Staf').slice(0,30),action:action.slice(0,200),at:Date.now()}).catch(()=>{});
+const BASE=[['/help','Bantuan',1],['/stats','Jumlah script',1],['/members','Senarai ahli dan ID',1],['/delete ','Padam script ikut tajuk',1],['/announce ','Siarkan pengumuman',2],['/ban ','Sekat ahli (ID)',2],['/unban ','Buka sekat (ID)',2]];
+const OWN=[['/role ','Lantik: ID admin atau moderator',3],['/unrole ','Buang pangkat (ID)',3],['/webhook ','Set webhook Discord',3],['/audit','Lihat audit log',3],['/staff','Senarai staf',3],['/banlist','Senarai disekat',3],['/purge ','Padam semua script ahli (ID)',3],['/clearcomments ','Padam komen script (tajuk)',3],['/clearupdates','Padam semua pengumuman',3],['/clearreports','Padam semua laporan',3],['/banner ','Set banner (off untuk buang)',3],['/export','Muat turun senarai script',3]];
+const list=document.createElement('div');list.id='cmds';list.hidden=true;
+const open=document.createElement('button');open.textContent='📖 Senarai arahan';$('cmd').before(open,list);
+open.onclick=()=>{list.hidden=!list.hidden;list.textContent='';const r={moderator:1,admin:2,owner:3}[role]||1;
+ [...BASE,...OWN].filter(c=>c[2]<=r).forEach(([c,d])=>el('button',c.trim()+' · '+d,list).onclick=()=>{$('cmd').value=c;list.hidden=true;$('cmd').focus()});
+ list.scrollIntoView({behavior:'smooth',block:'nearest'})};
+const prev=$('run').onclick,out=t=>{$('out').textContent=t;$('out').scrollIntoView({behavior:'smooth',block:'nearest'})};
+const all=async c=>(await db.collection(c).get()).docs;
+const wipe=async docs=>{for(const d of docs)await d.ref.delete()};
+$('run').onclick=async()=>{
+ const raw=$('cmd').value.trim(),[c,...a]=raw.replace(/^\//,'').split(' '),arg=a.join(' ');
+ if(!OWN.some(x=>x[0].trim()==='/'+c)||['role','unrole','webhook'].includes(c)){
+  await prev();const t=$('out').textContent;if(t.startsWith('✅'))window.audit(c==='webhook'?'/webhook (URL disembunyikan)':raw);return out(t)}
+ if(role!=='owner')return out('⛔ Arahan ini untuk owner sahaja.');
+ try{
+  if(c==='audit'){const q=await db.collection('audit').orderBy('at','desc').limit(100).get();return out(q.docs.map(d=>d.data()).map(x=>new Date(x.at).toLocaleString('ms-MY')+'\n'+x.name+': '+x.action).join('\n\n')||'Log masih kosong.')}
+  if(c==='staff')return out((await all('admins')).map(d=>d.data().role+'  '+d.id).join('\n'));
+  if(c==='banlist')return out((await all('bans')).map(d=>d.id).join('\n')||'Tiada.');
+  if(c==='export'){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(items.map(({img,...x})=>x),null,1)]));l.download='scripts.json';l.click()}
+  else if(c==='purge'){const x=items.filter(i=>i.uid===a[0]&&!i.bot);if(a[0]===user.uid||!x.length||!confirm('Padam '+x.length+' script?'))return out('Tiada dipadam.');for(const i of x)await db.batch().delete(db.doc('scripts/'+i.id)).delete(db.doc('codes/'+i.id)).commit()}
+  else if(c==='clearcomments'){const x=items.find(i=>i.title.toLowerCase()===arg.toLowerCase());if(!x)return out('Script tidak dijumpai.');await wipe((await db.collection('comments').where('sid','==',x.id).get()).docs)}
+  else if(c==='clearupdates'||c==='clearreports'){if(!confirm('Padam semua?'))return out('Dibatalkan.');await wipe(await all(c==='clearupdates'?'updates':'reports'))}
+  else if(c==='banner'){if(!arg)return out('Guna: /banner mesej, atau /banner off');await db.doc('config/site').set({banner:arg==='off'?'':arg.slice(0,200)})}
+  window.audit(raw);out('✅ Siap.');
+ }catch(e){out('Gagal: '+e.message)}
+};
+const banner=document.createElement('div');banner.className='box';banner.hidden=true;document.querySelector('header').after(banner);
+let stop;auth.onAuthStateChanged(async u=>{role='';stop?.();banner.hidden=true;if(!u)return;
+ stop=db.doc('config/site').onSnapshot(d=>{const t=d.data()?.banner;banner.hidden=!t;banner.textContent='📌 '+t},()=>{});
+ try{const d=await db.doc('admins/'+u.uid).get();role=d.exists?d.data().role||'moderator':''}catch(e){}});
 })();
 </script></body>
