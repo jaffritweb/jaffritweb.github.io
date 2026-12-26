@@ -51,7 +51,7 @@ article .row button{font-size:.85rem;padding:7px 10px}
 <details id="share" hidden><summary>Kongsi script baru</summary>
 <input id="t" maxlength="80" placeholder="Tajuk"><select id="pl"></select>
 <textarea id="d" maxlength="300" placeholder="Apa fungsi script ini?"></textarea>
-<label>🖼️ Gambar pratonton (pilihan)<input id="shot" type="file" accept="image/*"></label><textarea id="c" rows="8" maxlength="50000" placeholder="Tampal script di sini"></textarea>
+<label>🖼️ Gambar pratonton (pilihan)<input id="shot" type="file" accept="image/*"></label><input id="vid" type="url" placeholder="🎬 Link video YouTube atau TikTok (pilihan)"><textarea id="c" rows="8" maxlength="50000" placeholder="Tampal script di sini"></textarea>
 <button id="send">🚀 Kongsi script</button></details>
 <details><summary>Peraturan komuniti</summary><p>Script untuk buat game sahaja. Dilarang cheat, exploit, virus atau curi data. Nyatakan pembuat asal. Hormati member lain.</p></details>
 <div class="row"><input id="q" placeholder="Cari script"><select id="f" autocomplete="off"></select><select id="sort" autocomplete="off"><option>Terbaru</option><option>Paling disukai</option><option>Paling banyak download</option></select><button id="rep" hidden>Laporan</button></div>
@@ -81,6 +81,23 @@ let downs=[],onlySaved=false,saved=new Set();try{saved=new Set(JSON.parse(localS
 const nDown=id=>downs.filter(d=>d.sid===id).length;
 function cover(s){const i=Object.keys(EXT).indexOf(s.platform),c=['#2563eb','#7c3aed','#0891b2','#c2410c','#15803d'][i]||'#334155',x=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
  return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 160"><rect width="400" height="160" fill="'+c+'"/><circle cx="350" cy="30" r="70" fill="#fff2"/><g fill="#fff" font-family="sans-serif" text-anchor="middle"><text x="200" y="65" font-size="44">'+['🧱','🎲','🤖','🕹️','💻'][i]+'</text><text x="200" y="105" font-size="20" font-weight="bold">'+x(s.title)+'</text><text x="200" y="135" font-size="14">'+x(s.platform)+'</text></g></svg>')}
+const okVid=v=>{try{const u=new URL(v);return u.protocol==='https:'&&/^((www|m|vm|vt)\.)?(youtube\.com|youtu\.be|tiktok\.com)$/.test(u.hostname)}catch(e){return false}};
+function video(v,parent){if(!v||!okVid(v))return;const id=v.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/)([\w-]{11})/)?.[1];
+ if(id&&!v.includes('tiktok')){const f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+id;f.loading='lazy';f.allowFullscreen=true;f.style.cssText='width:100%;aspect-ratio:16/9;border:0;border-radius:12px';parent.append(f)}
+ else{const a=el('a','🎬 Tonton video',parent);a.href=v;a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='display:block;color:var(--ac);margin:8px 0;font-weight:700'}}
+function setup(s,code){
+ const cls=code.match(/class (\w+)/)?.[1],node=code.match(/^extends (\w+)/m)?.[1];let steps;
+ if(s.platform==='Roblox Studio'){const where=code.includes('ContextActionService')?'LocalScript dalam StarterPlayer → StarterCharacterScripts':s.title==='Lampu Berkelip'?'Script dalam PointLight (letak PointLight dalam Part)':s.title==='Checkpoint Obby'?'Script dalam SpawnLocation':code.includes('script.Parent')?'Script dalam Part':'Script dalam ServerScriptService';
+  steps=['Buka Roblox Studio dan projek anda.','Di Explorer, tambah '+where+'.','Padam kod asal, tampal kod ini.','Tekan Play. Semak tetingkap Output jika ada error.']}
+ else if(s.platform==='Unity')steps=['Di Project, Create → C# Script, namakan tepat '+cls+'.','Buka fail, padam semua, tampal kod ini dan Save.','Seret script ke GameObject yang berkaitan.','Tekan Play. Semak Console jika ada error.'];
+ else if(s.platform==='Godot')steps=['Buka projek Godot 4.','Tambah node jenis '+node+'.','Klik Attach Script, padam kod asal, tampal kod ini.','Tekan Play Scene (F6).'];
+ else if(s.platform==='GameMaker')steps=['Buat atau buka objek anda.','Add Event mengikut nota di bawah (biasanya Step).','Tampal kod dan letak objek dalam Room.','Tekan Run (F5).'];
+ else if(s.title.includes('Python'))steps=['Buka app Python (contohnya Pydroid 3).','Fail baru, tampal kod ini.','Tekan Run.'];
+ else if(s.title.includes('Lua'))steps=['Buka app atau editor Lua.','Tampal kod ini.','Tekan Run.'];
+ else steps=['Masukkan kod ke dalam fail .js game web anda.','Panggil fungsi atau sesuaikan nama objek.','Buka dalam browser dan semak Console.'];
+ const m=el('div','',document.body);m.className='modal';const b=el('div','',m);el('h3','📖 Cara setup',b);el('small',s.title,b);
+ steps.forEach((t,i)=>el('p',(i+1)+'. '+t,b));el('p','📌 Nota: '+s.desc,b);el('button','Tutup',b).onclick=()=>m.remove();
+}
 const nLike=id=>likes.filter(l=>l.sid===id).length;
 function render(){
  const L=$('list'),q=$('q').value.toLowerCase(),f=$('f').selectedIndex?$('f').value:'';
@@ -90,7 +107,7 @@ function render(){
  if(!show.length)el('p','Tiada script di sini.',L);
  for(const s of show){
   const a=el('article','',L);el('h3',s.title,a);el('small',(s.bot?'🏷️ BOT • ':'')+s.platform+', '+new Date(s.at).toLocaleDateString('ms-MY')+', oleh ',a);
-  el('button',s.author,a).onclick=()=>s.bot?say('🤖 Akaun bot rasmi SCRIPT HUB'):profile(s);const tg=window.tagOf?.(s.uid);if(tg&&!s.bot)el('span',tg,a).className='tag';el('p',s.desc,a);if(isImg(s.img))pic(s.img,'shot',a);else if(s.bot)pic(cover(s),'shot',a);if(!s.bot&&db){const h=document.createElement('div');a.prepend(h);photo(s.uid).then(p=>{if(isImg(p))pic(p,'ava',h)})}
+  el('button',s.author,a).onclick=()=>s.bot?say('🤖 Akaun bot rasmi SCRIPT HUB'):profile(s);const tg=window.tagOf?.(s.uid);if(tg&&!s.bot)el('span',tg,a).className='tag';el('p',s.desc,a);video(s.video,a);if(isImg(s.img))pic(s.img,'shot',a);else if(s.bot)pic(cover(s),'shot',a);if(!s.bot&&db){const h=document.createElement('div');a.prepend(h);photo(s.uid).then(p=>{if(isImg(p))pic(p,'ava',h)})}
   if(onlyRep)reports.filter(r=>r.sid===s.id).forEach(r=>el('p','Laporan: '+r.reason,a));
   const r=el('div','',a);r.className='row';
   const liked=likes.some(l=>l.sid===s.id&&l.uid===user?.uid);
@@ -101,6 +118,7 @@ function render(){
   el('button',saved.has(s.id)?'🔖 Disimpan':'🔖 Simpan',r).onclick=()=>{saved.has(s.id)?saved.delete(s.id):saved.add(s.id);try{localStorage.setItem('saved',JSON.stringify([...saved]))}catch(e){}render()};
   el('button','📤 Kongsi',r).onclick=()=>{const u=location.origin+location.pathname+'?q='+encodeURIComponent(s.title);navigator.share?navigator.share({title:s.title,url:u}).catch(()=>{}):navigator.clipboard.writeText(u).then(()=>say('✅ Link dicopy.'))};
   if(s.title.includes('JavaScript'))el('button','▶️ Test',r).onclick=()=>get(s,code=>window.playground(code));
+  if(s.bot)el('button','📖 Cara setup',r).onclick=()=>window.setupCode(s);
   const box=document.createElement('div');
   el('button','💬 Komen',r).onclick=()=>comments(s,box);
   el('button','🚩 Report',r).onclick=()=>{if(need())return;const why=prompt('Kenapa report script ini?');if(why)db.doc('reports/'+s.id+'_'+user.uid).set({sid:s.id,uid:user.uid,reason:why.slice(0,200)}).then(()=>say('Laporan dihantar.'),()=>say('Anda sudah report script ini.'))};
@@ -126,6 +144,7 @@ async function comments(s,box){
   el('button','Hantar',box).onclick=()=>{if(need()||!i.value.trim())return;db.collection('comments').add({sid:s.id,uid:user.uid,author:$('pname').value||'Ahli',text:i.value.trim(),at:Date.now()}).then(()=>comments(s,box),fail)};
  }catch(e){fail(e)}
 }
+window.setupCode=s=>get(s,code=>setup(s,code));
 function get(s,done){
  if(!user)return say('Sila log masuk dahulu untuk ambil script.'),scrollTo(0,0);
  db.doc('codes/'+s.id).get().then(d=>done(d.data().code)).catch(fail);
@@ -152,10 +171,11 @@ else{
   const title=$('t').value.trim(),code=$('c').value;
   if(!title||!code.trim())return say('Isi tajuk dan script dahulu.');
   let img='';try{const f=$('shot').files[0];if(f)img=await shrink(f,560)}catch(x){return fail(x)}
+  const video=$('vid').value.trim();if(video&&!okVid(video))return say('Link video mesti dari YouTube atau TikTok (https).');
   const ref=db.collection('scripts').doc();$('send').disabled=true;
-  db.batch().set(ref,{title,platform:$('pl').value,desc:$('d').value,uid:user.uid,author:$('pname').value||'Ahli',at:Date.now(),img})
+  db.batch().set(ref,{title,platform:$('pl').value,desc:$('d').value,uid:user.uid,author:$('pname').value||'Ahli',at:Date.now(),img,video})
    .set(db.doc('codes/'+ref.id),{code,uid:user.uid}).commit()
-   .then(()=>{$('t').value=$('d').value=$('c').value=$('shot').value='';say('Script dikongsi.')},fail).finally(()=>$('send').disabled=false);
+   .then(()=>{$('t').value=$('d').value=$('c').value=$('shot').value=$('vid').value='';say('Script dikongsi.')},fail).finally(()=>$('send').disabled=false);
  };
 }
 </script><script>
@@ -475,7 +495,7 @@ let users={},roles={},online=[];
 const ROLE={owner:'👑 Owner',admin:'🛡️ Admin',moderator:'🔧 Moderator'};
 window.tagOf=u=>[users[u]?.flag,ROLE[roles[u]],users[u]?.utag].filter(Boolean).join(' • ');
 function modal(title,lines){const m=el('div','',document.body);m.className='modal';const b=el('div','',m);el('h3',title,b);(lines.length?lines:['Tiada lagi.']).forEach(x=>el('p',x,b));el('button','Tutup',b).onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove()}}
-if(LS('ver')!=='9')setTimeout(()=>modal('✨ Update baru!',['🧭 Panduan cara guna','🌐 Pilih bahasa','👤 Profil baru','🖥️ Paparan desktop']),2300),LS('ver','9');
+if(LS('ver')!=='10')setTimeout(()=>modal('✨ Update baru!',['📖 Cara setup untuk script bot','🎬 Sertakan video bersama script','🔧 Script dibaiki']),2300),LS('ver','10');
 document.querySelector('.stats').insertAdjacentHTML('beforeend','<div><b id="s5">0</b>🟢 Online</div>');
 const by=id=>items.find(x=>x.id===id)?.title||id;
 const list=[['📜 Script',()=>items.map(x=>x.title+' ('+x.platform+')')],['👨‍💻 Creator',()=>[...new Set(items.map(x=>x.uid))].map(u=>{const m=items.filter(x=>x.uid===u);return(users[u]?.name||m[0].author)+': '+m.length+' script'})],['⬇️ Download',()=>[...new Set(downs.map(d=>d.sid))].map(i=>by(i)+': '+nDown(i))],['👥 Member',()=>Object.keys(users).map(u=>(users[u].name||'Ahli')+' '+window.tagOf(u))],['🟢 Online',()=>online.map(o=>o.member?'👤 '+o.name:'👻 Tetamu')]];
