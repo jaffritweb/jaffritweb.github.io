@@ -464,7 +464,7 @@ let users={},roles={},online=[];
 const ROLE={owner:'👑 Owner',admin:'🛡️ Admin',moderator:'🔧 Moderator'};
 window.tagOf=u=>[users[u]?.flag,ROLE[roles[u]],users[u]?.utag].filter(Boolean).join(' • ');
 function modal(title,lines){const m=el('div','',document.body);m.className='modal';const b=el('div','',m);el('h3',title,b);(lines.length?lines:['Tiada lagi.']).forEach(x=>el('p',x,b));el('button','Tutup',b).onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove()}}
-if(LS('ver')!=='8')setTimeout(()=>modal('✨ Update baru!',['⌨️ Lebih banyak arahan owner','📋 Audit log','🎨 Warna, font dan butang baru']),2300),LS('ver','8');
+if(LS('ver')!=='9')setTimeout(()=>modal('✨ Update baru!',['🧭 Panduan cara guna','🌐 Pilih bahasa','👤 Profil baru','🖥️ Paparan desktop']),2300),LS('ver','9');
 document.querySelector('.stats').insertAdjacentHTML('beforeend','<div><b id="s5">0</b>🟢 Online</div>');
 const by=id=>items.find(x=>x.id===id)?.title||id;
 const list=[['📜 Script',()=>items.map(x=>x.title+' ('+x.platform+')')],['👨‍💻 Creator',()=>[...new Set(items.map(x=>x.uid))].map(u=>{const m=items.filter(x=>x.uid===u);return(users[u]?.name||m[0].author)+': '+m.length+' script'})],['⬇️ Download',()=>[...new Set(downs.map(d=>d.sid))].map(i=>by(i)+': '+nDown(i))],['👥 Member',()=>Object.keys(users).map(u=>(users[u].name||'Ahli')+' '+window.tagOf(u))],['🟢 Online',()=>online.map(o=>o.member?'👤 '+o.name:'👻 Tetamu')]];
@@ -706,5 +706,99 @@ const banner=document.createElement('div');banner.className='box';banner.hidden=
 let stop;auth.onAuthStateChanged(async u=>{role='';stop?.();banner.hidden=true;if(!u)return;
  stop=db.doc('config/site').onSnapshot(d=>{const t=d.data()?.banner;banner.hidden=!t;banner.textContent='📌 '+t},()=>{});
  try{const d=await db.doc('admins/'+u.uid).get();role=d.exists?d.data().role||'moderator':''}catch(e){}});
+})();
+</script><style>
+#profil:not(.edit){display:none!important}#profil+.box{display:none}
+.tt{text-align:center;padding:18px 0}.tt .pp{width:96px;height:96px;border-radius:50%;object-fit:cover;margin:auto;display:grid;place-items:center;font-size:40px;background:linear-gradient(135deg,var(--ac),var(--pop));color:#fff}
+.tt h3{margin:10px 0 0}.tt small{display:block}.tt .st{display:flex;justify-content:center;gap:34px;margin:14px 0}.tt .st b{display:block;font-size:1.25rem}.tt .st div{font-size:.75rem;color:var(--mut)}
+.tt .bt{display:flex;justify-content:center;gap:8px}.tt .bt button{background:var(--soft);color:var(--ink);box-shadow:none;padding:8px 22px}
+.tt .tb{display:flex;margin-top:16px;border-bottom:1px solid var(--line)}.tt .tb button{flex:1;background:none;color:var(--mut);box-shadow:none;border-radius:0}.tt .tb button.on{color:var(--ink);border-bottom:2px solid var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin-top:2px}.grid div{position:relative;aspect-ratio:3/4;cursor:pointer;background:var(--card)}.grid img{width:100%;height:100%;object-fit:cover}.grid span{position:absolute;left:6px;bottom:4px;color:#fff;font-size:.75rem;text-shadow:0 1px 4px #000}
+.tour{position:fixed;left:12px;right:12px;bottom:92px;max-width:420px;margin:auto;z-index:24;background:var(--card);border:2px solid var(--ac);border-radius:18px;padding:16px;box-shadow:0 10px 40px #000a}
+.lit{outline:3px solid var(--pop);outline-offset:3px;border-radius:12px}
+@media(min-width:800px){main{max-width:1100px}#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;align-items:start}#list article{margin:0}
+.hero .row{max-width:460px;margin:auto}.stats{grid-template-columns:repeat(5,1fr)}.stats div:last-child{grid-column:auto}nav{max-width:520px;margin:auto;bottom:12px;border-radius:20px;border:1px solid var(--line)}
+[data-tab],.tt,#profil,#share,#news,.page>.box{max-width:720px;margin-left:auto;margin-right:auto}.grid{grid-template-columns:repeat(5,1fr)}}
+</style>
+<script>
+(()=>{
+const LS=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch(e){return null}};
+const lang=LS('lang'),col=['en','id','zh','ta','ar'].indexOf(lang);
+const T=`Tempat kongsi, cari dan terokai script game.|Share, find and explore game scripts.|Tempat berbagi skrip game.|分享和探索游戏脚本。|game script-களைப் பகிருங்கள்.|شارك واستكشف سكربتات الألعاب.
+Explore Scripts|Explore Scripts|Jelajahi Skrip|浏览脚本|script பார்|استكشف
+Upload Script|Upload Script|Unggah Skrip|上传脚本|பதிவேற்று|ارفع
+Creator|Creators|Kreator|创作者|படைப்பாளர்|المبدعون
+Member|Members|Anggota|成员|உறுப்பினர்|الأعضاء
+Online|Online|Online|在线|ஆன்லைன்|متصل
+Script disimpan|Saved|Tersimpan|已收藏|சேமித்தவை|المحفوظة
+Script rawak|Random|Acak|随机|சீரற்ற|عشوائي
+Test kod|Test code|Tes kode|测试代码|குறியீடு சோதி|جرّب الكود
+Top creator|Top creators|Kreator teratas|热门创作者|சிறந்தவர்கள்|الأفضل
+Semua platform|All platforms|Semua platform|所有平台|எல்லா தளங்கள்|كل المنصات
+Paling disukai|Most liked|Paling disukai|最多点赞|அதிக விருப்பம்|الأكثر إعجابا
+Paling banyak download|Most downloaded|Paling banyak diunduh|最多下载|அதிக பதிவிறக்கம்|الأكثر تنزيلا
+Download|Download|Unduh|下载|பதிவிறக்கு|تنزيل
+Disimpan|Saved|Tersimpan|已收藏|சேமித்தது|محفوظ
+Kongsi|Share|Bagikan|分享|பகிர்|مشاركة
+Test|Test|Tes|测试|சோதி|تجربة
+Laporan|Reports|Laporan|举报列表|புகார்கள்|البلاغات
+Kongsi script baru|Share a new script|Bagikan skrip baru|分享新脚本|புதிய script|سكربت جديد
+Gambar pratonton (pilihan)|Preview image (optional)|Gambar pratinjau (opsional)|预览图（可选）|முன்னோட்டப் படம்|صورة معاينة
+Profil saya|My profile|Profil saya|我的资料|என் சுயவிவரம்|ملفي
+Gambar profil|Profile photo|Foto profil|头像|சுயவிவரப் படம்|صورة الملف
+Pilih tag|Choose tag|Pilih tag|选择标签|tag தேர்வு|اختر وسما
+Pilih negara|Choose country|Pilih negara|选择国家|நாடு தேர்வு|اختر البلد
+Script saya / semua|Mine / all|Milik saya / semua|我的/全部|என்னுடையவை|سكربتاتي
+Tema|Theme|Tema|主题|தீம்|المظهر
+Saiz tulisan|Text size|Ukuran teks|字体大小|எழுத்து அளவு|حجم الخط
+Animasi|Animation|Animasi|动画|அனிமேஷன்|الحركة
+Saiz butang|Button size|Ukuran tombol|按钮大小|பொத்தான் அளவு|حجم الأزرار
+Copy link website|Copy website link|Salin tautan|复制网址|இணைப்பை நகலெடு|انسخ الرابط
+Sertai Discord kami|Join our Discord|Gabung Discord kami|加入我们的 Discord|Discord-ல் சேருங்கள்|انضم إلى ديسكورد
+Panduan|Tutorial|Panduan|使用教程|வழிகாட்டி|الدليل
+Tutup|Close|Tutup|关闭|மூடு|إغلاق
+Update baru!|What's new!|Yang baru!|新功能！|புதியவை!|الجديد!
+Senarai arahan|Command list|Daftar perintah|指令列表|கட்டளைகள்|قائمة الأوامر
+Jalankan|Run|Jalankan|运行|இயக்கு|تنفيذ
+Edit profil|Edit profile|Edit profil|编辑资料|திருத்து|تعديل
+Kongsi profil|Share profile|Bagikan profil|分享主页|பகிர்|مشاركة الملف
+Suka|Likes|Suka|获赞|விருப்பம்|الإعجابات
+Views|Views|Tayangan|浏览|பார்வைகள்|المشاهدات
+Seterusnya|Next|Lanjut|下一步|அடுத்து|التالي
+Langkau|Skip|Lewati|跳过|தவிர்|تخطي`.split('\n').map(x=>x.split('|'));
+const map=Object.fromEntries(T.map(r=>[r[0],r[col+1]]));
+function tr(){if(col<0)return;const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+ while(n=w.nextNode()){if(n.parentElement.closest('script,style,pre,h3,article p'))continue;const v=n.nodeValue,k=v.replace(/^[^\p{L}]+/u,'').replace(/[\s\d()]+$/,'');if(k&&Object.hasOwn(map,k)&&map[k]!==k)n.nodeValue=v.replace(k,map[k])}
+ document.documentElement.dir=lang==='ar'?'rtl':'ltr'}
+new MutationObserver(tr).observe(document.body,{childList:true,subtree:true});
+/* panduan */
+const nav=()=>document.querySelectorAll('nav button');
+const G=[[0,'q','Cari script di sini, atau tapis ikut platform.'],[0,'list','Tekan Lihat, Copy atau Download. Anda perlu log masuk.'],[1,'share','Kongsi script anda sendiri di sini.'],[2,'news','Pengumuman terbaru daripada admin.'],[3,'tt','Profil anda, statistik dan script yang dikongsi.'],[4,'theme','Tukar tema, bahasa dan saiz di Tetapan.']];
+function tour(i=0){document.querySelector('.tour')?.remove();document.querySelector('.lit')?.classList.remove('lit');
+ if(!G[i]){LS('tour','1');nav()[0].click();return}
+ const [t,id,text]=G[i];nav()[t].click();const x=$(id);if(x&&x.offsetHeight){x.classList.add('lit');x.scrollIntoView({block:'start'});scrollBy(0,-80)}
+ const c=el('div','',document.body);c.className='tour';el('b','🧭 '+(i+1)+'/'+G.length,c);el('p',text,c);el('button','Seterusnya',c).onclick=()=>tour(i+1);el('button','Langkau',c).onclick=()=>tour(G.length)}
+el('button','🧭 Panduan',$('theme').parentElement).onclick=()=>tour();
+if(!lang)setTimeout(()=>{const m=el('div','',document.body);m.className='modal';m.style.zIndex=25;const b=el('div','',m);el('h3','🌐 Pilih bahasa / Language',b);
+ [['ms','Bahasa Melayu'],['en','English'],['id','Bahasa Indonesia'],['zh','中文'],['ta','தமிழ்'],['ar','العربية']].forEach(([k,v])=>{const x=el('button',v,b);x.style.cssText='display:block;width:100%;margin:6px 0';x.onclick=()=>{LS('lang',k);location.reload()}})},1800);
+else if(!LS('tour'))setTimeout(()=>tour(),3200);
+/* profil gaya media sosial */
+const tt=document.createElement('div');tt.className='tt';tt.id='tt';tt.hidden=true;$('profil').before(tt);
+let views=[],me={},tab=0;const cnt=(a,id)=>a.filter(x=>x.sid===id).length;
+function draw(){tt.hidden=!user;if(!user)return;tt.textContent='';
+ const own=items.filter(x=>x.uid===user.uid&&!x.bot),name=me.name||user.displayName||'Ahli';
+ let p;if(isImg(me.photo)){p=el('img','',tt);p.src=me.photo}else p=el('div',name[0].toUpperCase(),tt);p.className='pp';
+ el('h3',name+' '+(me.flag||''),tt);el('small','@'+name.toLowerCase().replace(/\s+/g,''),tt);el('small',window.tagOf?.(user.uid)||'',tt);
+ const st=el('div','',tt);st.className='st';[['Script',own.length],['Suka',own.reduce((n,x)=>n+cnt(likes,x.id),0)],['Views',own.reduce((n,x)=>n+cnt(views,x.id),0)]].forEach(([k,v])=>{const d=el('div','',st);el('b',String(v),d);el('span',k,d)});
+ const bt=el('div','',tt);bt.className='bt';el('button','Edit profil',bt).onclick=()=>$('profil').classList.toggle('edit');
+ el('button','Kongsi profil',bt).onclick=()=>navigator.clipboard.writeText(location.origin+location.pathname+'?q='+encodeURIComponent(name)).then(()=>say('✅ Link dicopy.'));
+ el('p',me.bio||'',tt);
+ const tb=el('div','',tt);tb.className='tb';['▦ Script','🔖 Disimpan'].forEach((v,i)=>{const x=el('button',v,tb);x.className=i===tab?'on':'';x.onclick=()=>{tab=i;draw()}});
+ const g=el('div','',tt);g.className='grid';(tab?items.filter(x=>saved.has(x.id)):own).forEach(x=>{const d=el('div','',g);pic(isImg(x.img)?x.img:cover(x),'',d);el('span','▷ '+cnt(views,x.id),d);
+  d.onclick=()=>{const m=el('div','',document.body);m.className='modal';const b=el('div','',m);el('h3',x.title,b);['👁️ '+cnt(views,x.id),'❤️ '+cnt(likes,x.id),'⬇️ '+cnt(downs,x.id)].forEach(v=>el('p',v,b));el('button','Tutup',b).onclick=()=>m.remove()}})}
+const base=render;render=()=>{base();draw()};tr();
+if(!db)return;
+let stop;auth.onAuthStateChanged(u=>{stop?.();me={};$('profil').classList.remove('edit');draw();if(u)stop=db.doc('users/'+u.uid).onSnapshot(d=>{me=d.data()||{};draw()},fail)});
+db.collection('views').onSnapshot(q=>{views=q.docs.map(d=>d.data());draw()},fail);
 })();
 </script></body>
